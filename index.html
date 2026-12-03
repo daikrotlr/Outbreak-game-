@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Outbreak: Zombie Survival Simulation</title>
+<style>
+:root{--bg:#e9ece6;--panel:#f6f7f3;--ink:#1d2420;--mute:#5d6a62;--line:#c9d0c6;--human:#1f6f8b;--armed:#c26a00;--inf:#b08900;--zomb:#a3262a;--pip:#3f8a2a;--field:#dfe4da;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141916;--panel:#1c231f;--ink:#e4eadf;--mute:#93a198;--line:#2f3b34;--human:#5cc0e0;--armed:#f0a040;--inf:#e0c040;--zomb:#e0585c;--pip:#6cc04a;--field:#101411}}
+:root[data-theme="dark"]{--bg:#141916;--panel:#1c231f;--ink:#e4eadf;--mute:#93a198;--line:#2f3b34;--human:#5cc0e0;--armed:#f0a040;--inf:#e0c040;--zomb:#e0585c;--pip:#6cc04a;--field:#101411}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif}
+main{max-width:1280px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 6px;letter-spacing:-.02em}
+p.sub{margin:0 0 18px;color:var(--mute);max-width:60ch}
+.stage{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--field)}
+canvas{display:block;width:100%}
+#dec{position:absolute;inset:0;display:none;overflow:auto;background:var(--panel);padding:14px 16px;z-index:2}
+#banner{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.55);color:#fff;font-size:clamp(22px,4vw,34px);padding:20px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:4px;padding:8px 10px}
+.stat b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.row{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.panel h2{font-size:17px;margin:0 0 8px}
+label{display:grid;grid-template-columns:150px 1fr 44px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+label output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--zomb)}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button{font:inherit;font-size:15px;padding:8px 16px;border-radius:4px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.alt{background:transparent;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.tbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:var(--panel);border:1px solid var(--line);border-bottom:none;border-radius:6px 6px 0 0;padding:6px 10px}
+.tbar+.stage{border-top-left-radius:0;border-top-right-radius:0}
+#tdate{font-size:17px;font-variant-numeric:tabular-nums}
+#tweek{margin-left:10px;color:var(--mute);font-size:14px}
+.tctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tbtn{padding:4px 0;width:38px;font-size:15px;line-height:1.2}
+.pips{display:flex;gap:3px}
+.pips button{width:14px;height:24px;padding:0;border:1px solid var(--line);background:var(--bg);border-radius:2px}
+.pips button.on{background:var(--pip);border-color:var(--pip)}
+#tSpd{min-width:118px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tbar.paused #tdate,.tbar.paused #tSpd{color:var(--zomb)}
+.tbar.paused .pips button.on{opacity:.35}
+#tStart{padding:4px 14px;font-size:15px;line-height:1.2}
+#startov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);z-index:3;padding:16px}
+#startov div{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px;max-width:420px}
+#startov h2{margin:0 0 6px;font-size:22px}
+#startov p{margin:0 0 12px;color:var(--mute);font-size:15px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--armed);outline-offset:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--c)}
+.legend i.dia{border-radius:0;transform:rotate(45deg);width:7px;height:7px}
+.legend i.tri{border-radius:0;background:none;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--c)}
+#log,#fl{height:120px;overflow:auto;font-size:13px;color:var(--mute);margin:0;padding-left:18px}
+#fl{height:200px;color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<h1>Outbreak</h1>
+<p class="sub">Set the starting conditions, then play the outbreak one week at a time. Each player leads a camp. At the start of each week, every player gives their camp its orders, and then the week plays out. Armed survivors shoot back. A bite turns someone within a few seconds. Click empty land on the map to restart with the outbreak there.</p>
+
+<div class="tbar" id="tbar" role="group" aria-label="Time controls">
+<div><b id="tdate"></b><span id="tweek"></span></div>
+<div class="tctl">
+<button id="tStart" title="Start a new run with the current settings">Start</button>
+<button id="tPause" class="tbtn" title="Pause or resume (Space)" aria-label="Pause">❚❚</button>
+<button id="tSlow" class="tbtn alt" title="Slower (minus key)" aria-label="Slower">−</button>
+<div class="pips" id="pips"><button aria-label="Speed 1" title="Speed 1 (key 1)"></button><button aria-label="Speed 2" title="Speed 2 (key 2)"></button><button aria-label="Speed 3" title="Speed 3 (key 3)"></button><button aria-label="Speed 4" title="Speed 4 (key 4)"></button><button aria-label="Speed 5" title="Speed 5 (key 5)"></button></div>
+<button id="tFast" class="tbtn alt" title="Faster (plus key)" aria-label="Faster">+</button>
+<span id="tSpd" aria-live="polite"></span>
+</div>
+</div>
+<div class="stage"><canvas id="c" height="420" aria-label="Simulation field"></canvas><div id="banner"></div><div id="dec" role="dialog" aria-label="Weekly decisions"></div><div id="startov"><div><h2>Ready to start</h2><p>Set the conditions and your player camps below, then start. Each week opens with an orders screen for every camp.</p><button id="ovStart">Start simulation</button></div></div></div>
+
+<div style="display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 0;font-size:14px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="vS" checked>Show survivor dots</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="vZ" checked>Show zombie and infected dots</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="vW" checked>Show weather</label></div>
+<p class="sub" id="clock" style="margin:10px 0 0;font-size:18px;color:var(--ink)"></p>
+<p class="sub" id="wxline" style="margin:4px 0 0;max-width:none"></p>
+<p class="sub" id="scale" style="margin:10px 0 0"></p>
+<div class="stats">
+<div class="stat" style="--c:var(--human)"><b id="sH">0</b><span>Survivors</span></div>
+<div class="stat" style="--c:var(--inf)"><b id="sI">0</b><span>Infected</span></div>
+<div class="stat" style="--c:var(--zomb)"><b id="sZ">0</b><span>Zombies</span></div>
+<div class="stat" style="--c:var(--armed)"><b id="sK">0</b><span>Zombies shot</span></div>
+<div class="stat" style="--c:#4f9a36"><b id="sM">0</b><span id="sMl">Military alive</span></div>
+</div>
+
+<p class="sub" id="routes" style="margin:0 0 10px"></p>
+<p class="sub" id="campline" style="margin:0 0 10px"></p>
+<p class="sub" id="jobline" style="margin:0 0 10px"></p>
+<p class="sub" id="hordeline" style="margin:0 0 10px"></p>
+<p class="sub" id="deathline" style="margin:0 0 10px"></p>
+<p class="sub" id="aggline" style="margin:0 0 10px"></p>
+<div class="panel" style="margin-bottom:12px"><h2>Camp control panel</h2><p style="margin:0 0 8px;color:var(--mute);font-size:14px">Each player leads a camp of 14 survivors, outlined in gold with their name on the map. Change a camp's orders and buy upgrades here at any time. Changes take effect immediately. Auto-manage, on by default, lets the camp council run a camp for you. Changing an order yourself turns it off for that camp. A camp falls when no one is left in it.</p>
+<div id="rl"></div>
+<h2 style="margin-top:14px;font-size:15px">Set up for the next run</h2><p style="margin:0 0 8px;color:var(--mute);font-size:14px">Pick each player's name, the city for their camp and a starting bonus. These apply when you start a new run.</p><div id="rn" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr));gap:8px"></div></div>
+<div class="row">
+<div class="panel">
+<h2>Conditions</h2>
+<label>Game length (weeks)<input type="range" id="gW" min="1" max="156" value="156"><output></output></label>
+<label>Orders screen<select id="oF" style="font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)"><option value="1">Every week</option><option value="4" selected>Every 4 weeks</option><option value="13">Every season (13 weeks)</option><option value="0">Never (use the control panel)</option></select><output></output></label>
+<label>Run length at speed 3 (minutes)<input type="range" id="gM" min="5" max="15" value="15"><output></output></label>
+<label>Accounts (people)<input type="range" id="nH" min="20" max="2500" value="1200"><output></output></label>
+<label>Player camps (1 to 12)<input type="range" id="nR" min="1" max="12" value="1"><output></output></label>
+<label>Stash and bunker find chance (%)<input type="range" id="fS" min="0" max="100" value="40"><output></output></label>
+<label>Bunker occupied chance (%)<input type="range" id="bO" min="0" max="100" value="70"><output></output></label>
+<label>Zombies per survivor at start<input type="range" id="zR" min="0" max="4" step="0.5" value="3"><output></output></label>
+<label>Outbreak origin zombies<input type="range" id="nZ" min="1" max="40" value="12"><output></output></label>
+<label>Starting infected (hidden)<input type="range" id="nI" min="0" max="100" value="10"><output></output></label>
+<label>Zombie arrivals per week<input type="range" id="zA" min="0" max="80" value="30"><output></output></label>
+<label>Horde raids per week<input type="range" id="rA" min="0" max="10" value="2"><output></output></label>
+<label>Storm frequency (%)<input type="range" id="wF" min="0" max="200" value="100"><output></output></label>
+<label>Armed survivors (%)<input type="range" id="pA" min="0" max="50" value="8"><output></output></label>
+<label>Military (% of accounts)<input type="range" id="pM" min="0" max="5" step="0.1" value="0.6"><output></output></label>
+<label>Bite infection chance (%)<input type="range" id="pB" min="5" max="100" value="55"><output></output></label>
+<label>Scratch infection chance (%)<input type="range" id="pS" min="0" max="100" value="25"><output></output></label>
+<label>Bodily fluid infection chance (%)<input type="range" id="pF" min="0" max="100" value="1"><output></output></label>
+<label>Non-scratch wound infection (%)<input type="range" id="pW" min="0" max="100" value="25"><output></output></label>
+<label>Zombie speed<input type="range" id="zS" min="30" max="140" value="75"><output></output></label>
+<label>Zombie blindness (%)<input type="range" id="zB" min="0" max="100" value="70"><output></output></label>
+<label>Zombie hearing range<input type="range" id="zH" min="50" max="400" value="170"><output></output></label>
+<label>Zombie horde tendency (%)<input type="range" id="zD" min="0" max="100" value="60"><output></output></label>
+<label>Zombie decay rate (%)<input type="range" id="dR" min="0" max="100" value="20"><output></output></label>
+<label>Virus evolution rate (%)<input type="range" id="eR" min="0" max="100" value="30"><output></output></label>
+<label>Ration size (% of need)<input type="range" id="rS" min="20" max="150" value="100"><output></output></label>
+<label>Baseline human aggression (%)<input type="range" id="hB" min="0" max="50" value="10"><output></output></label>
+<label>Aggression response to scarcity (%)<input type="range" id="hS" min="0" max="100" value="60"><output></output></label>
+<label>Camps<input type="range" id="nC" min="0" max="24" value="14"><output></output></label>
+<label>Camp capacity (accounts)<input type="range" id="cP" min="10" max="150" value="40"><output></output></label>
+<label>Camp food stock<input type="range" id="cF" min="200" max="4000" value="1500"><output></output></label>
+<label>Camp fuel stock<input type="range" id="cL" min="0" max="2000" value="800"><output></output></label>
+<label>Fuel decay rate (%)<input type="range" id="fD" min="0" max="100" value="30"><output></output></label>
+<label>Job pay (credits/shift)<input type="range" id="jW" min="2" max="40" value="10"><output></output></label>
+<label>Supply prices (%)<input type="range" id="sP" min="25" max="300" value="100"><output></output></label>
+<label>Infrastructure decay rate (%)<input type="range" id="iD" min="0" max="100" value="75"><output></output></label>
+<label>Camp noise discipline (%)<input type="range" id="nD" min="0" max="100" value="50"><output></output></label>
+<label>Camp screening (%)<input type="range" id="cS" min="0" max="100" value="80"><output></output></label>
+<label>Camp clean water<input type="range" id="wS" min="0" max="4000" value="1500"><output></output></label>
+<label>Camp antibiotics<input type="range" id="aS" min="0" max="500" value="120"><output></output></label>
+<label>Dirty-water illness rate (%)<input type="range" id="wI" min="0" max="100" value="35"><output></output></label>
+<label>Untreated illness death rate (%)<input type="range" id="dL" min="0" max="100" value="40"><output></output></label>
+<label>Non-zombie infection rate (%)<input type="range" id="pN" min="0" max="100" value="30"><output></output></label>
+<label>Strict food rationing<input type="checkbox" id="cR" style="justify-self:start"><output></output></label>
+<label>Armed guards at camps<input type="checkbox" id="cG" checked style="justify-self:start"><output></output></label>
+<div class="btns">
+<button id="reset" class="alt">Restart</button>
+<button id="rand" class="alt">Randomize all</button>
+</div>
+<div class="legend"><span style="--c:var(--human)"><i></i>Survivor</span><span style="--c:var(--armed)"><i></i>Armed</span><span style="--c:#4f9a36"><i></i>Military</span><span style="--c:var(--ink)"><i></i>Camp</span><span style="--c:#d4a017"><i></i>Player camp</span><span style="--c:#8a7a5a"><i></i>Stash or bunker</span><span style="--c:var(--inf)"><i class="dia"></i>Infected</span><span style="--c:var(--inf)"><i class="dia" style="outline:1.5px solid #ff3b1f"></i>Hot-strain infected</span><span style="--c:var(--zomb)"><i class="tri"></i>Zombie</span><span style="--c:#2a9d8f"><i class="tri"></i>Bloater (floods)</span><span style="--c:#8fd11f"><i class="tri"></i>Glowing (fallout)</span><span style="--c:#c8a165"><i class="tri"></i>Husk (desert heat)</span><span style="--c:#4a4a4a"><i class="tri"></i>Charred (wildfire)</span><span style="--c:#bfe6ff"><i class="tri"></i>Frozen (deep cold)</span><span style="--c:#ff6a3d"><i class="tri"></i>Runner (mutation)</span><span style="--c:#7a0f14"><i class="tri"></i>Brute (mutation)</span><span style="--c:#9b59d0"><i class="tri"></i>Screamer (mutation)</span><span style="--c:var(--human)"><i style="width:5px;height:5px"></i>Infant</span></div>
+</div>
+<div class="panel">
+<h2>Population over time</h2>
+<canvas id="g" height="140"></canvas>
+<h2 style="margin-top:10px">Events</h2>
+<ul id="log"></ul>
+</div>
+</div>
+<div class="panel" style="margin-top:12px"><h2>Infrastructure</h2><p style="margin:0 0 8px;color:var(--mute);font-size:14px">With no repairs, everything wears down. Soldiers slow the decay by doing maintenance. Failed roads slow people down, failed plumbing and power make illness more likely, collapsing buildings crush anyone nearby, a neglected nuclear plant melts down and spreads fallout, and a failed dam floods the land below it. Hordes also raid plants, dams and cities, wrecking them faster.</p><div id="ifl"></div><p id="infline" style="margin:8px 0 0;color:var(--mute);font-size:14px"></p></div>
+<div class="panel" style="margin-top:12px"><h2>Camp jobs board</h2><p style="margin:0 0 6px;color:var(--mute);font-size:14px">Residents take shifts, get paid in credits, and spend them on meals and camp supplies. Totals are across all camps.</p><ul id="jbl" style="margin:0;padding-left:18px;font-size:14px"></ul></div>
+</main>
+<script>
+(function(){
+var cv=document.getElementById('c'),ctx=cv.getContext('2d'),gv=document.getElementById('g'),gx=gv.getContext('2d');
+var W,H,agents,hist,frame,kills,running=true,over=false,speedMult=1,shots=[];
+function $(id){return document.getElementById(id)}
+var ids=['nH','nZ','pA','pM','pB','pS','pF','pW','zS','zB','zH','zD','nC','cP','cF','cS','wS','aS','wI','dL','pN','dR','eR','rS','hB','hS','gW','gM','cL','fD','jW','sP','nD','nR','iD','fS','bO','zA','rA','nI','wF','zR'];
+ids.forEach(function(i){var e=$(i);e.addEventListener('input',function(){e.nextElementSibling.textContent=e.value});e.nextElementSibling.textContent=e.value});
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+var org={x:470,y:260},mask,path;
+var PTS=[[-124.7,48.4],[-123,48.3],[-122.8,49],[-95.2,49],[-95.2,49.4],[-94.6,48.7],[-92,48.3],[-89.6,48],[-88.4,48.3],[-84.9,46.9],[-84.5,46.5],[-83.6,46.1],[-82.5,45.3],[-82.1,43.6],[-82.5,42.6],[-83.1,42],[-83.5,41.7],[-82.7,41.5],[-81,41.9],[-79,42.8],[-79.1,43.3],[-76.8,43.6],[-76.3,44.2],[-75,45],[-71.5,45],[-70.8,45.4],[-70,46.7],[-69.2,47.4],[-68.2,47.3],[-67.8,45.7],[-67.4,45.2],[-67,44.8],[-68.5,44.3],[-70.2,43.6],[-70.7,42.9],[-70.6,42.5],[-71,42.3],[-70,41.8],[-70.6,41.5],[-71.5,41.4],[-73.7,40.9],[-74,40.5],[-74,39.7],[-74.9,38.9],[-75.1,38.4],[-75.9,37.2],[-76,36.9],[-75.5,35.3],[-76.5,34.7],[-77.9,33.9],[-79.2,33.2],[-80.9,32],[-81.3,30.7],[-81.1,29.5],[-80.5,28.4],[-80,26.8],[-80.2,25.4],[-81.1,25.2],[-81.8,26.1],[-82.7,27.7],[-82.8,29],[-83.7,29.9],[-85.2,29.7],[-86.5,30.4],[-88,30.3],[-89.4,30.2],[-89.4,29.1],[-90.8,29.1],[-92,29.6],[-93.8,29.7],[-94.8,29.3],[-96.5,28.3],[-97.2,27.6],[-97.4,26],[-99.1,26.4],[-99.5,27.5],[-100.5,28.7],[-101.4,29.8],[-102.4,29.8],[-103.2,29],[-104.5,29.6],[-105,30.7],[-106.5,31.8],[-108.2,31.8],[-108.2,31.3],[-111,31.3],[-114.8,32.5],[-117.1,32.5],[-117.3,33.1],[-118.4,33.8],[-119.2,34.1],[-120.5,34.5],[-121.9,36.6],[-122.5,37.7],[-123.7,38.9],[-124.3,40.3],[-124.1,41.8],[-124.5,43],[-124,44.7],[-123.9,46.2],[-124.1,47.8]];
+function inside(x,y){x|=0;y|=0;return x>=0&&y>=0&&x<W&&y<H&&mask[y*W+x]===1}
+var POP=341800000,per=1,TW=0,CITIES=[[-74,40.7,20],[-118.2,34,13],[-87.6,41.9,9],[-96.8,32.8,8],[-95.4,29.8,7.5],[-77,38.9,7],[-80.2,25.8,6.5],[-84.4,33.7,6.5],[-112,33.4,5],[-71.1,42.4,5],[-122.4,37.8,5],[-122.3,47.6,4.5],[-83,42.3,4],[-93.3,45,3.5],[-105,39.7,3.2]];
+CITIES.forEach(function(c){TW+=c[2]});
+function fmt(n){return Math.round(n).toLocaleString('en-US')}
+var fa=null,fk=0,trail=[],lastD='',lastF=0,mKills=0,rt={bite:0,scratch:0,fluid:0};
+var hr=170,ripples=[],camps=[],breaches=0,refused=0,hd=.6,wr=.0003,lethal=60,pW=.25,pN=.00012,dO=0,dV=0,dW=0,dK=0,dS=0,V={inf:1,inc:1,sp:1,dc:1,gen:1},er=.0006,dr=.00018,rotted=0,hbase=.1,hsens=.6,rs=1,fights=0,dF=0,retired=0,fdr=.00012,spent=0,earned=0,jw=10,ndsc=.5;
+function sicken(a,why){if(a.sk||a.t==='z'||a.t==='i'||a.t==='dead')return;a.sk=600+Math.random()*900;a.sc=why;if(a===fa)dec({water:'Falls ill from dirty water.',other:'Catches an ordinary infection.',wound:'The wound turns septic.',radiation:'Falls ill with radiation sickness.'}[why])}
+function ix(a,force){if(a.t==='dead')return;if(!force&&frame-(a.lx===undefined?-99:a.lx)<30)return;a.lx=frame;a.ix=(a.ix||0)+1;if(a.ix>=200){if(a.cp){a.cp.pop--;a.cp=null}if(a===fa)dec('Reaches 200 NPC interactions and logs off.');a.t='dead';a.why='logged off at 200 interactions';retired++}}
+function die(a,why){if(a.cp){a.cp.pop--;a.cp=null}a.t='dead';a.why=({virus:'was killed outright by the hot strain of the virus',water:'died of waterborne disease',other:'died of an ordinary infection',fight:'died in a fight',wound:'died of a wound infection',collapse:'was crushed in a building collapse',flood:'drowned in a flood',radiation:'died of radiation sickness',starve:'starved to death',storm:'was killed by a storm',fire:'died in a wildfire',birth:'died in childbirth'})[why];if(why==='starve')dS++;else if(why==='water')dW++;else if(why==='other')dO++;else if(why==='fight')dF++;else if(why==='virus')dV++;else if(why==='collapse'||why==='flood'||why==='radiation'||why==='storm'||why==='fire')dI++;else dK++;if(a===fa)dec('Dies of '+({water:'waterborne disease.',other:'an ordinary infection.',fight:'wounds from a fight over supplies.',wound:'an untreated wound infection.',collapse:'a building collapse.',flood:'a flood.',radiation:'radiation sickness.',starve:'starvation.',storm:'injuries from a storm.',fire:'a wildfire.'}[why]))}
+function aggr(a){var cp=a.cp,ff=cp?cp.food/cp.f0:1;
+var t=Math.min(1,Math.max(0,hbase+hsens*((a.hun||0)*.7+(cp?(1-ff)*.5:0)+Math.max(0,1-crh(cp))*.8-Math.max(0,crh(cp)-1)*.6)+(cp?(cp.fu<=0?.1:-.05)+.08*((cp.col||1)-1):0)));
+if(a.ag===undefined)a.ag=hbase;a.ag+=(t-a.ag)*.02;
+if(a.ag>.55&&Math.random()<(a.ag-.55)*.004){var v=null,bd=196;for(var i=0;i<agents.length;i++){var b=agents[i];if(b===a||(b.t!=='h'&&b.t!=='a'))continue;var dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;if(d<bd){bd=d;v=b}}
+if(v){fights++;ix(a,1);ix(v,1);noise(a.x,a.y,hr*.8);if(a===fa)dec('Attacks another survivor over supplies.');if(v===fa)dec('Attacked by another survivor.');if(Math.random()<(a.t==='a'?.5:.25))die(v,'fight');else sicken(v,'wound')}}}
+function ill(a){aggr(a);var wl=a.cp&&a.cp.w>0;if(!a.sk&&Math.random()<pN*(1+(1-IF.grid/100)*.6)*(a.cp?1:(a.wt<-5?2:a.wt>35?1.5:1))*(a.cp&&a.cp.fu<=0?1.5:(a.cp?.5:1)))sicken(a,'other');if(!a.sk&&Math.random()<(wl?0:(a.cp?wr*.5:wr*(1+(1-IF.plumb/100)*2))))sicken(a,'water');
+if(a.sk>0){if(a.cp&&a.cp.ab>0&&a.sc!=='radiation'&&Math.random()<.03+(a.cp.ld?.02*a.cp.ld.up.clinic:0)){a.cp.ab--;a.sk=0;a.sc=null;if(a===fa)dec('Treated with antibiotics. Recovers.');return}
+a.sk--;if(a.sk<=0){if(Math.random()*100<(a.sc==='radiation'?Math.max(lethal,85):lethal))die(a,a.sc);else{a.sk=0;if(a===fa)dec('Recovers without treatment.')}}}}
+var GS=50,GW=18,GH=10,gz=[],gh=[];
+function gbuild(){gz=[];gh=[];for(var i=0;i<GW*GH;i++){gz.push([]);gh.push([])}for(var k=0;k<agents.length;k++){var a=agents[k],ci=Math.min(GW-1,Math.max(0,a.x/GS|0))+Math.min(GH-1,Math.max(0,a.y/GS|0))*GW;if(a.t==='z')gz[ci].push(a);else if((a.t==='h'||a.t==='a')&&!a.hid)gh[ci].push(a)}}
+function gscan(G,x,y,r,fn){var x0=Math.max(0,Math.floor((x-r)/GS)),x1=Math.min(GW-1,Math.floor((x+r)/GS)),y0=Math.max(0,Math.floor((y-r)/GS)),y1=Math.min(GH-1,Math.floor((y+r)/GS));for(var cy=y0;cy<=y1;cy++)for(var cx=x0;cx<=x1;cx++){var L=G[cx+cy*GW];for(var i=0;i<L.length;i++)fn(L[i])}}
+function hordeCalc(a,i){if(!a.hz||(frame+i)%6===0){var n=0,sx=0,sy=0,hx=0,hy=0,nx=null,ny=null,nd=14400;gscan(gz,a.x,a.y,120,function(b){if(b===a||b.t!=='z')return;var dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;if(d<4900){n++;sx+=b.x;sy+=b.y;hx+=Math.cos(b.a);hy+=Math.sin(b.a)}else if(d<nd){nd=d;nx=b.x;ny=b.y}});a.hz={n:n,x:n?sx/n:0,y:n?sy/n:0,h:Math.atan2(hy,hx),nx:nx,ny:ny}}return a.hz}
+function alertH(a,h){gscan(gz,a.x,a.y,70,function(b){if(b.t!=='z'||b===a||b.dorm)return;var dx=b.x-a.x,dy=b.y-a.y;if(dx*dx+dy*dy<4900){b.tx=h.x;b.ty=h.y;b.tt=200}})}
+function hw(a,zs){var g=a.hz;if(!g||!hd){wander(a,zs*.45);return}
+var t=null;if(g.n>0){var cx=g.x-a.x,cy=g.y-a.y;if(cx*cx+cy*cy>144)t=Math.atan2(cy,cx)}else if(g.nx!=null)t=Math.atan2(g.ny-a.y,g.nx-a.x);
+if(Math.random()<.04)a.a+=(Math.random()-.5)*2;
+if(t!=null)a.a+=Math.atan2(Math.sin(t-a.a),Math.cos(t-a.a))*hd*(g.n>0?.06:.08);
+if(g.n>0)a.a+=Math.atan2(Math.sin(g.h-a.a),Math.cos(g.h-a.a))*hd*.04;
+var sp=zs*.45*(1+Math.min(g.n,12)*.02*hd);a.x+=Math.cos(a.a)*sp;a.y+=Math.sin(a.a)*sp}
+function nearCamp(a,rg){var b=null,bd=rg*rg;for(var i=0;i<camps.length;i++){var c=camps[i];if(c.pop>=c.cap||c.food<=0||RB.lock||(c.ld&&c.ld.pol.gate==='closed'))continue;var dx=c.x-a.x,dy=c.y-a.y,d=dx*dx+dy*dy;if(d<bd){bd=d;b=c}}return b}
+var IF={roads:100,build:100,plumb:100,grid:100},plants=[],dams=[],rub=[],IL={},dI=0,zi=0,colN=0,idr=.0015,irows=[];
+function mx(lo){return 6+(lo+124.8)*15.3}function my(la){return 6+(49.5-la)*19.4}
+function infraInit(){caravans=[];trades={ok:0,lost:0,col:0};CID=0;spLast={};MU={day:182+Math.random()*183,on:false,stall:0,wk:-1,inf0:0,seen:{}};RB={on:false,n:0,res:0,wq:0,back:0,day:0,bw:0,lock:0};SH={};SHcd=0;AN={inf:0,by:{}};flocks=[];HYs={};fires=[];rads=[];clouds=[];BOMB={n:0,k:0};GUNS={n:0};booms=[];screams=[];births=0;mDeaths=0;WX=[];hIdx=0;scars=[];wxLine=-99;IF={roads:100,build:100,plumb:100,grid:100,sat:100,gps:100,comm:100,cold:100,iss:240+Math.random()*300,ren:0,deb:0};streaks=[];IL={};rub=[];marks=[];dI=0;zi=0;colN=0;rC=0;rI=0;
+plants=[['Midwest plant',-88.2,41.2],['Mid-Atlantic plant',-76.7,40.2],['Southeast plant',-81.8,33.1]].map(function(p){return{n:p[0],x:mx(p[1]),y:my(p[2]),m:100,melt:0,r:0}});
+dams=[['Southwest dam',-114.7,36,[[-114.7,36],[-114.6,35.2],[-114.55,34.5],[-114.4,33.6],[-114.65,32.75],[-114.8,32.5]]],['West dam',-121.5,39.5,[[-121.5,39.5],[-121.6,39.1],[-121.6,38.8],[-121.5,38.6],[-121.6,38.25],[-121.9,38.05],[-122.3,38.05]]],['Missouri River dam',-100.4,44.45,[[-100.4,44.45],[-99.5,43.6],[-98.5,43],[-97.4,42.8],[-96.5,42.5],[-95.9,41.3]]],['Tennessee Valley dam',-84.1,36.2,[[-84.1,36.2],[-84.5,35.9],[-85.3,35.05],[-86.1,34.6],[-86.8,34.7]]]].map(function(p){var pts=p[3].map(function(q){return[mx(q[0]),my(q[1])]}),cl=[0];for(var k=1;k<pts.length;k++){var dx=pts[k][0]-pts[k-1][0],dy=pts[k][1]-pts[k-1][1];cl.push(cl[k-1]+Math.sqrt(dx*dx+dy*dy))}return{n:p[0],x:mx(p[1]),y:my(p[2]),i:100,fail:0,r:0,t:0,pts:pts,cl:cl,L:cl[cl.length-1],w:0}})}
+var SITES=[],QS=[],quakes=[],cracks=[],EVT={},HZ={};
+var SDEF=[['sub','the Texas grid hub',-97.0,31.5],['sub','the Ohio Valley substation',-82.5,39.5],['sub','the California grid hub',-120.0,36.5],['sub','the Southeast substation',-84.0,33.0],
+['water','the Chicago water works',-87.7,41.85],['water','the Los Angeles water treatment plant',-118.3,34.1],['water','the New York water tunnels',-73.95,41.0],['water','the Houston water treatment plant',-95.4,29.8],
+['ref','the Gulf Coast refineries',-94.0,29.9],['ref','the Louisiana refineries',-91.2,30.4],['ref','the Bay Area refinery',-122.2,38.0],['ref','the Midwest refinery',-87.5,41.65],
+['bridge','the St. Louis Mississippi bridges',-90.2,38.6],['bridge','the Memphis Mississippi bridges',-90.07,35.14],['bridge','the Golden Gate Bridge',-122.48,37.82],['bridge','the Chesapeake Bay Bridge',-76.4,39.0]];
+var SREL={sub:['grid','kill'],water:['plumb','flood'],ref:['build','flood','burn','kill'],bridge:['roads','flood','dam']};
+var SEFF={sub:'Camps in the region lose refrigeration unless they run a generator.',water:'Camps in the region lose clean water faster unless they have a water purifier.',ref:'Scavenged fuel in the region is cut in half.',bridge:'Caravans crossing the river there are more likely to be lost.'};
+var SNM={sub:'Substations',water:'Water treatment plants',ref:'Refineries',bridge:'Major bridges'};
+var QZ=[['Southern California',-117.5,34.2,3],['the Bay Area',-122.1,37.6,3],['the Cascadia coast',-123.4,45.5,1.5],['the New Madrid fault',-89.6,36.5,1],['the Wasatch Front',-111.8,40.6,.8]];
+function hazInit(){dams.forEach(function(p){p.lv=55+Math.random()*15;p.rel=0;p.ot=0});plants.forEach(function(p){p.bo=0;p.df=0;p.bt=0});SITES=SDEF.map(function(d){return{k:d[0],n:d[1],x:mx(d[2]),y:my(d[3]),h:100,down:0}});QS=[];quakes=[];cracks=[];HZ={};MAT={n:0,saved:0,lost:0,k:0,live:[],seen:{}};EVT={spill:0,over:0,damFail:0,bo:0,boMelt:0,quake:0,bigQuake:0,siteDown:0,refFire:0}}
+function blackout(p,why){if(p.melt||p.bo)return;p.bo=1;p.bt=6+Math.random()*8;p.df=100*(.5+.5*p.m/100);p.dw=0;p.dz=0;EVT.bo++;log(why+' knocks out the power at '+p.n+'. Its backup generators have about '+Math.round(p.df/14.3)+' days of fuel to keep the reactor cool.')}
+function siteHit(q,why,dmg){q.h=Math.max(0,q.h-dmg);if(q.k==='ref'&&dmg>25&&Math.random()<.5){for(var j=0;j<16;j++){var an=Math.random()*6.283,rr=3+Math.random()*9;fires.push({x:q.x+Math.cos(an)*rr,y:q.y+Math.sin(an)*rr,l:900})}EVT.refFire++;log('Fires break out at '+q.n+'.')}if(q.h<35&&!q.down){q.down=1;EVT.siteDown++;log(why+' knocks out '+q.n+'. '+SEFF[q.k])}}
+function hazNeed(c){var d2=function(o){return Math.pow(o.x-c.x,2)+Math.pow(o.y-c.y,2)};if(c.fu>c.fu0*.3&&plants.some(function(p){return !p.melt&&p.bo&&p.df<70&&d2(p)<320*320}))return 'refuel';if(dams.some(function(p){return !p.fail&&p.lv>85&&d2(p)<300*300}))return 'gates';if(dams.some(function(p){return !p.fail&&p.lv>=60&&p.lv<=85&&p.i<40&&d2(p)<300*300}))return 'gates';if(SITES.some(function(q){return q.down&&d2(q)<300*300}))return 'repair';return null}
+function hazExp(c,L,e,res){var d2=function(o){return Math.pow(o.x-c.x,2)+Math.pow(o.y-c.y,2)};
+if(e==='gates'){var dm=null,bd=300*300;dams.forEach(function(p){if(!p.fail&&d2(p)<bd){bd=d2(p);dm=p}});if(!dm){if(frame-(c.gl||-1e9)>3000){c.gl=frame;lsay(L,'has no working dam within reach. The floodgate crew stays home.')}return}if(dm.lv<60){if(frame-(c.gl||-1e9)>3000){c.gl=frame;lsay(L,'reports that '+dm.n+' is at a safe level ('+Math.round(dm.lv)+'%). The floodgate crew stays home.')}return}dm.lv=Math.max(0,dm.lv-5);dm.i=Math.min(100,dm.i+.6);
+ if(Math.random()<.03){infect(res[Math.random()*res.length|0],'bite');lsay(L,'a floodgate crew member is bitten at '+dm.n+'.')}else if(frame-(c.gl||-1e9)>3000){c.gl=frame;lsay(L,'crews work the floodgates at '+dm.n+'. The reservoir is at '+Math.round(dm.lv)+'%.')}return}
+var pl3=null,bd2=320*320;plants.forEach(function(p){if(!p.melt&&p.bo&&d2(p)<bd2){bd2=d2(p);pl3=p}});if(!pl3){if(frame-(c.gl||-1e9)>3000){c.gl=frame;lsay(L,'has no plant in a blackout within reach. The fuel crew stays home.')}return}
+if(c.fu<c.fu0*.1){if(frame-(c.gl||-1e9)>1500){c.gl=frame;lsay(L,'does not have enough fuel to spare for '+pl3.n+'.')}return}c.fu-=c.fu0*.06;pl3.df=Math.min(100,pl3.df+30);if(frame-(c.rfl||-1e9)>1300){c.rfl=frame;lsay(L,'trucks fuel to the backup generators at '+pl3.n+'. They now have about '+Math.round(pl3.df/14.3)+' days of fuel.')}}
+function quake(M,zx,zy,after){if(M===undefined){var tw=0;QZ.forEach(function(z){tw+=z[3]});var r=Math.random()*tw,z=QZ[0];for(var k=0;k<QZ.length;k++){r-=QZ[k][3];if(r<=0){z=QZ[k];break}}M=5+Math.pow(Math.random(),4)*3.3;var pt=rp(mx(z[1]),my(z[2]),25);zx=pt[0];zy=pt[1]}
+var e=Math.max(0,(M-5)/3),R=(M-4.5)*28;EVT.quake++;if(M>=7)EVT.bigQuake++;quakes.push({x:zx,y:zy,R:R,l:240,L:240});if(M>=6.5)cracks.push({x:zx,y:zy,a:Math.random()*3.14,len:R*.8,s:Math.random()*1000});
+log((after?'Aftershock: magnitude '+M.toFixed(1)+' near ':'EARTHQUAKE: a magnitude '+M.toFixed(1)+' earthquake strikes near ')+nearCity(zx,zy)+'.'+(M>=7?' Buildings, roads and bridges across the region are damaged.':M>=6?' Older buildings collapse.':''));
+gscan(gz,zx,zy,R,function(z){var dx=z.x-zx,dy=z.y-zy;if(dx*dx+dy*dy<R*R)z.dorm=0});noise(zx,zy,R*1.5);
+var nc=Math.round(e*6);for(var j=0;j<nc;j++){var q=rp(zx,zy,R*.6);rub.push({x:q[0],y:q[1],l:900});colN++;gscan(gh,q[0],q[1],12,function(a){var dx=a.x-q[0],dy=a.y-q[1];if(a.t!=='dead'&&a.t!=='z'&&dx*dx+dy*dy<144&&Math.random()<.08)die(a,'collapse')})}
+IF.build=Math.max(0,IF.build-e*3);IF.roads=Math.max(0,IF.roads-e*2);
+dams.forEach(function(p){if(p.fail)return;var dx=p.x-zx,dy=p.y-zy;if(dx*dx+dy*dy<R*R){p.i=Math.max(0,p.i-(5+25*e)*(.5+Math.random()));if(e>.3)log('The quake cracks '+p.n+'. Its integrity drops to '+Math.round(p.i)+'%.')}});
+plants.forEach(function(p){var dx=p.x-zx,dy=p.y-zy;if(dx*dx+dy*dy<R*R&&Math.random()<.1+.5*e)blackout(p,'The earthquake')});
+SITES.forEach(function(q){var dx=q.x-zx,dy=q.y-zy;if(dx*dx+dy*dy<R*R&&Math.random()<.15+.5*e)siteHit(q,'The earthquake',(15+45*e)*(q.k==='bridge'||q.k==='water'?1.2:1))});
+camps.forEach(function(c){var dx=c.x-zx,dy=c.y-zy;if(dx*dx+dy*dy>=R*R||c.boat)return;var k2=0;camRes(c).forEach(function(a){if(Math.random()<.01*e){die(a,'collapse');k2++}});if(c.ld){var own=BLD.filter(function(b){return c.ld.up[b]>0});if(own.length&&Math.random()<e){var b=own[Math.random()*own.length|0];c.ld.up[b]--;lsay(c.ld,'is shaken by the earthquake. '+CUP.filter(function(q2){return q2[0]===b})[0][1]+' drops to level '+c.ld.up[b]+(k2?', and '+pl(k2,'resident')+' died':'')+'.');refreshAll()}else if(k2)lsay(c.ld,'loses '+pl(k2,'resident')+' in the earthquake.')}});
+if(!after&&M>=6){var na=1+(Math.random()*3|0);for(var j2=0;j2<na;j2++)QS.push({d:gameDays()+.5+Math.random()*6,M:M-1.2-Math.random(),x:zx+(Math.random()-.5)*30,y:zy+(Math.random()-.5)*30})}}
+function hazDay(){var gd=gameDays(),m=gDate().getMonth();
+dams.forEach(function(p){if(p.fail)return;var west=p.x<mx(-98),inflow=west?((m>=3&&m<=5)?.9:(m===2||m===6)?.4:.15):(m<=3?.6:.25);WX.forEach(function(s){if(!(s.t.flood||s.t.dam))return;var dx=s.x-p.x,dy=s.y-p.y;if(dx*dx+dy*dy<Math.pow(s.r*1.5,2))inflow+=2.2*s.I});
+ var out=.5*(.3+.7*p.i/100)+(p.rel>0?3:0);p.lv=Math.max(5,Math.min(115,p.lv+inflow-out));
+ if(p.rel>0){p.rel--;camps.forEach(function(c){if(c.relh!==p.n&&floodHit(p,c.x,c.y,c.r)){c.relh=p.n;c.food*=.85;c.w=Math.max(0,c.w-c.w0*.15);if(c.ld)lsay(c.ld,'is soaked by the spillway release from '+p.n+'. Some food and water are ruined.')}});if(p.rel<=0)camps.forEach(function(c){if(c.relh===p.n)c.relh=0})}
+ else if(p.lv>92&&p.i>=30){p.rel=3;EVT.spill++;log(p.n+'\'s reservoir is nearly full. The spillways open and release water downstream.')}
+ if(p.lv>=100){if(!p.ot){p.ot=1;EVT.over++;log('Water is pouring over the top of '+p.n+'. The dam is eroding.')}p.i=Math.max(0,p.i-(p.lv-95)*.25);if(p.lv>=105&&p.i<50&&Math.random()<.04)p.i=Math.min(p.i,10)}else if(p.lv<95)p.ot=0});
+plants.forEach(function(p){if(p.melt||!p.bo)return;p.bt--;var help=camps.some(function(c){return !c.ld&&c.pop>0&&Math.pow(p.x-c.x,2)+Math.pow(p.y-c.y,2)<250*250});p.df=Math.max(0,p.df-14.3+(help&&Math.random()<.4?10:0));
+ if(p.bt<=0){p.bo=0;log('Grid power is back at '+p.n+'. The blackout is over.');return}
+ if(p.df<30&&!p.dw){p.dw=1;log('Backup generators at '+p.n+' are down to about '+Math.max(0,Math.round(p.df/14.3))+' days of fuel. Camps nearby could truck fuel in.')}
+ if(p.df<=0){if(!p.dz){p.dz=1;log('The backup generators at '+p.n+' have run dry. The reactor is overheating.')}if(Math.random()<.35){p.melt=1;p.r=5;p.mt=gameDays();p.bo=0;IF.grid=Math.max(0,IF.grid-10);EVT.boMelt++;log(p.n+' melts down after its backup generators ran out of fuel. Fallout is spreading.')}}});
+SITES.forEach(function(q){q.h=Math.max(0,q.h-.03);leaders.forEach(function(L){if(L.fallen||L.pol.exp!=='repair')return;var c=L.camp;if(Math.pow(q.x-c.x,2)+Math.pow(q.y-c.y,2)<300*300&&q.h<100)q.h=Math.min(100,q.h+3*Math.min(1,c.pop/30))});if(q.down&&q.h>=60){q.down=0;log(q.n.charAt(0).toUpperCase()+q.n.slice(1)+' is working again.')}else if(!q.down&&q.h<35){q.down=1;EVT.siteDown++;log(q.n.charAt(0).toUpperCase()+q.n.slice(1)+' fails from neglect. '+SEFF[q.k])}});
+camps.forEach(function(c){c.rgS=c.rgW=c.rgR=0;SITES.forEach(function(q){if(!q.down)return;if(Math.pow(q.x-c.x,2)+Math.pow(q.y-c.y,2)<160*160){if(q.k==='sub')c.rgS=1;else if(q.k==='water')c.rgW=1;else if(q.k==='ref')c.rgR=1}})});
+matDay();QS=QS.filter(function(q){if(gd>=q.d){if(q.M>=4.5)quake(q.M,q.x,q.y,true);return false}return true});
+if(Math.random()<.005)quake()}
+function hazTick(){if(frame%20===0)matSweep();quakes=quakes.filter(function(q){return --q.l>0});var dd=Math.floor(gameDays());if(HZ.d===undefined)HZ.d=dd;while(HZ.d<dd){HZ.d++;hazDay()}
+if(frame%20)return;WX.forEach(function(s){if(s.I<.4)return;var t=s.t;plants.forEach(function(p){if(p.melt||p.bo||!(t.flood||t.kill||t.grid))return;var dx=p.x-s.x,dy=p.y-s.y;if(dx*dx+dy*dy<Math.pow(s.r*.6,2)&&Math.random()<.03*s.I)blackout(p,s.name)});
+ SITES.forEach(function(q){if(q.down||!SREL[q.k].some(function(k){return t[k]}))return;var dx=q.x-s.x,dy=q.y-s.y;if(dx*dx+dy*dy<Math.pow(s.r*.6,2)&&Math.random()<.01*s.I)siteHit(q,s.name,30+Math.random()*35)})});
+dams.forEach(function(dm){if(dm.fail!==1||dm.w<=0)return;plants.forEach(function(p){if(!p.melt&&!p.bo&&floodHit(dm,p.x,p.y,4))blackout(p,'The flood from '+dm.n)});SITES.forEach(function(q){if(!q.down&&floodHit(dm,q.x,q.y,3)&&Math.random()<.05)siteHit(q,'The flood from '+dm.n,40)})})}
+function drawHaz(){ctx.save();MAT.live.forEach(function(a){ctx.globalAlpha=.35;ctx.strokeStyle=GC['mat_'+(a.sp||'base')];ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(a.hx,a.hy,45,0,6.283);ctx.stroke();ctx.setLineDash([])});ctx.globalAlpha=1;SITES.forEach(function(q){ctx.globalAlpha=.9;ctx.lineWidth=1;if(q.k==='sub'){ctx.fillStyle='#e0b000';ctx.beginPath();ctx.moveTo(q.x-1,q.y-4);ctx.lineTo(q.x+2,q.y-4);ctx.lineTo(q.x,q.y);ctx.lineTo(q.x+2,q.y);ctx.lineTo(q.x-2,q.y+4);ctx.lineTo(q.x-.5,q.y+.5);ctx.lineTo(q.x-2.5,q.y+.5);ctx.closePath();ctx.fill()}
+ else if(q.k==='water'){ctx.fillStyle='#3a8fc0';ctx.beginPath();ctx.moveTo(q.x,q.y-4);ctx.quadraticCurveTo(q.x+3.2,q.y,q.x,q.y+3);ctx.quadraticCurveTo(q.x-3.2,q.y,q.x,q.y-4);ctx.fill()}
+ else if(q.k==='ref'){ctx.fillStyle='#8a4b14';ctx.fillRect(q.x-3,q.y-1,6,4);ctx.fillRect(q.x-2,q.y-5,1.6,4);ctx.fillRect(q.x+.6,q.y-4,1.6,3)}
+ else{ctx.strokeStyle='#6b6b6b';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(q.x,q.y+2,4,Math.PI,0);ctx.stroke();ctx.beginPath();ctx.moveTo(q.x-5,q.y+2);ctx.lineTo(q.x+5,q.y+2);ctx.stroke()}
+ if(q.down){ctx.strokeStyle='#c0392b';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(q.x-4,q.y-4);ctx.lineTo(q.x+4,q.y+4);ctx.moveTo(q.x+4,q.y-4);ctx.lineTo(q.x-4,q.y+4);ctx.stroke()}});
+cracks.forEach(function(k){ctx.globalAlpha=.6;ctx.strokeStyle='#5a3a1a';ctx.lineWidth=1.4;ctx.beginPath();var n=10;for(var j=0;j<=n;j++){var f=j/n-.5,jit=Math.sin(k.s+j*2.3)*4;ctx.lineTo(k.x+Math.cos(k.a)*k.len*f-Math.sin(k.a)*jit,k.y+Math.sin(k.a)*k.len*f+Math.cos(k.a)*jit)}ctx.stroke()});
+quakes.forEach(function(q){var f=1-q.l/q.L;ctx.strokeStyle='#7a4a1a';ctx.lineWidth=1.5;for(var j=0;j<3;j++){var rr=q.R*((f+j*.33)%1);ctx.globalAlpha=(q.l/q.L)*.7*(1-rr/q.R);ctx.beginPath();ctx.arc(q.x,q.y,rr,0,6.283);ctx.stroke()}});
+dams.forEach(function(p){if(p.fail)return;ctx.globalAlpha=1;var lvh=Math.min(110,p.lv)/110;ctx.fillStyle=css('--bg');ctx.fillRect(p.x+6,p.y-8,3,11);ctx.fillStyle=p.lv>=100?'#c0392b':'#3a8fc0';ctx.fillRect(p.x+6,p.y+3-11*lvh,3,11*lvh);ctx.strokeStyle=css('--ink');ctx.lineWidth=.6;ctx.strokeRect(p.x+6,p.y-8,3,11);
+ if(p.rel>0){ctx.globalAlpha=.35;ctx.strokeStyle='#7fb8e6';ctx.lineWidth=5;ctx.lineCap='round';floodPath(p,.6);ctx.stroke();ctx.lineCap='butt'}if(p.lv>=100){ctx.globalAlpha=1;warnRing(p.x,p.y,'Overtopping')}});
+plants.forEach(function(p){if(!p.bo||p.melt)return;ctx.globalAlpha=.5+.5*Math.sin(frame*.2);ctx.strokeStyle='#c0392b';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,9,0,6.283);ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#c0392b';ctx.font='italic 10px Georgia';ctx.textAlign='center';ctx.fillText('Blackout: '+Math.max(0,Math.round(p.df/14.3))+' days of fuel',p.x,p.y-12)});
+ctx.restore()}
+function infraBuild(){var u=$('ifl');u.innerHTML='';irows=[];
+var defs=[['Roads',function(){return IF.roads}],['Buildings',function(){return IF.build}],['Running water and plumbing',function(){return IF.plumb}],['Power grid',function(){return IF.grid}],['Satellites in low orbit',function(){return IF.sat}],['GPS accuracy',function(){return IF.gps}],['Phone and internet',function(){return IF.comm}],['Refrigeration',function(){return IF.cold}]];
+plants.forEach(function(p){defs.push([p.n+' maintenance',function(){return p.m},function(){return p.melt?'meltdown':p.bo?'blackout':''}])});
+dams.forEach(function(p){defs.push([p.n+' integrity',function(){return p.i},function(){return p.fail?'failed':''}]);defs.push([p.n+' reservoir',function(){return Math.min(100,p.lv||0)},function(){return p.fail?'drained':p.lv>=100?'overtopping':p.rel>0?'spilling':''}])});
+['sub','water','ref','bridge'].forEach(function(k){defs.push([SNM[k],function(){var L=SITES.filter(function(q){return q.k===k});return L.length?L.reduce(function(a,q){return a+q.h},0)/L.length:100},function(){var dn=SITES.filter(function(q){return q.k===k&&q.down}).length;return dn?dn+' down':''}])});
+defs.forEach(function(df){var row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(120px,210px) 1fr 70px;gap:8px;align-items:center;font-size:14px;margin:4px 0';var l=document.createElement('span');l.textContent=df[0];var pg=document.createElement('progress');pg.max=100;pg.style.width='100%';var v=document.createElement('span');v.style.textAlign='right';row.appendChild(l);row.appendChild(pg);row.appendChild(v);u.appendChild(row);irows.push([df,pg,v])})}
+function infraList(){irows.forEach(function(r){var val=r[0][1]();r[1].value=val;r[2].textContent=(r[0][2]&&r[0][2]())||Math.round(val)+'%'});
+$('infline').textContent='Infrastructure: '+colN+' building collapses, '+fmt(dI)+' deaths from collapses, floods and radiation, '+zi+' zombies lost to collapses and floods. Horde raids so far: '+rC+' on camps, '+rI+' on plants, dams and cities. Satellite re-entries: '+(IF.ren||0)+', debris strikes: '+(IF.deb||0)+'. Earthquakes: '+(EVT.quake||0)+(EVT.bigQuake?' ('+EVT.bigQuake+' major)':'')+'. Spillway releases: '+(EVT.spill||0)+', dams overtopped: '+(EVT.over||0)+'. Plant blackouts: '+(EVT.bo||0)+(EVT.boMelt?' ('+EVT.boMelt+' ended in meltdown)':'')+'.'+(SITES.some(function(q){return q.down})?' Knocked out now: '+SITES.filter(function(q){return q.down}).map(function(q){return q.n}).join(', ')+'.':'')}
+var BOATS=[['San Francisco',-122.75,37.6],['Los Angeles',-118.5,33.65],['San Diego',-117.35,32.6],['Galveston',-94.7,29.05],['New Orleans',-89.6,29.0],['Tampa',-83.0,27.7],['Miami',-79.95,25.75],['Charleston',-79.65,32.55],['Norfolk',-75.75,36.85],['New York',-73.75,40.35],['Boston',-70.7,42.25],['Portland, Maine',-70.0,43.5]],streaks=[];
+function landDist(x,y,m){for(var r=2;r<=m;r+=2)for(var t=0;t<16;t++){var a=t*.3927;if(inside(x+Math.cos(a)*r,y+Math.sin(a)*r))return r}return m+2}
+function seaSpot(x,y,clr){for(var r=0;r<=90;r+=3)for(var t=0;t<24;t++){var a=t*.2618,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(px<14||py<14||px>W-14||py>H-14||inside(px,py))continue;if(landDist(px,py,clr)>clr)return[px,py]}return null}
+function makeBoat(c,an){var fr=BOATS.filter(function(q){return !camps.some(function(o){return o.boat&&o!==c&&Math.pow(o.x-mx(q[1]),2)+Math.pow(o.y-my(q[2]),2)<50*50})});if(!an&&!fr.length)return false;var a=an||fr[Math.random()*fr.length|0],sp=seaSpot(mx(a[1]),my(a[2]),22);if(!sp&&an){var L2=BOATS.slice().sort(function(p,q){return Math.pow(mx(p[1])-mx(an[1]),2)+Math.pow(my(p[2])-my(an[2]),2)-Math.pow(mx(q[1])-mx(an[1]),2)-Math.pow(my(q[2])-my(an[2]),2)});for(var k=0;k<L2.length&&!sp;k++){a=L2[k];sp=seaSpot(mx(a[1]),my(a[2]),22)}}if(!sp)return false;c.x=sp[0];c.y=sp[1];c.r0=c.r;c.r=10;c.boat=1;c.port=a[0];return true}
+function nearPort(x,y){var b=BOATS[0],bd=1e9;BOATS.forEach(function(a){var dx=mx(a[1])-x,dy=my(a[2])-y,d=dx*dx+dy*dy;if(d<bd){bd=d;b=a}});return b}
+function cpos(c){if(!c.boat)return rp(c.x,c.y,c.r*.6);var an=Math.random()*6.283,rr=Math.random()*c.r*.6;return[c.x+Math.cos(an)*rr,c.y+Math.sin(an)*rr]}
+function nearBoat(a){for(var i=0;i<camps.length;i++){var c=camps[i];if(!c.boat)continue;var dx=a.x-c.x,dy=a.y-c.y;if(dx*dx+dy*dy<Math.pow(c.r+70,2))return true}return false}
+function boatTick(c){var U2=c.ld?c.ld.up:null;if(seaPol(c)!=='nofish')c.food=Math.min(c.f0,c.food+c.f0*.00005*(1+.25*(U2?U2.farm:0)));var fb=c.fu0*.00003;if(c.fu>fb)c.fu-=fb;else{c.fu=0;ashore(c);return}if(c.fu<c.fu0*.15)c.w=Math.max(0,c.w-c.w0*.0001)}
+function ashore(c){var best=null;for(var r=4;r<=90&&!best;r+=3)for(var t=0;t<24;t++){var a=t*.2618,px=c.x+Math.cos(a)*r,py=c.y+Math.sin(a)*r;if(inside(px,py)&&inside(px+6,py)&&inside(px-6,py)&&inside(px,py+6)&&inside(px,py-6)){best=[px,py];break}}if(!best)return;c.x=best[0];c.y=best[1];c.boat=0;c.r=c.r0||14;agents.forEach(function(a){if(a.cp===c){var p=rp(c.x,c.y,c.r*.6);a.x=a.ox=p[0];a.y=a.oy=p[1]}});var msg='runs out of fuel and has to bring its boats ashore near '+nearCity(c.x,c.y)+'. It is a land camp now.';if(c.ld){lsay(c.ld,msg);refreshAll()}else log('A boat camp '+msg)}
+function reentry(big){var len=big?W*.9:110+Math.random()*240,x0=Math.random()*Math.max(1,W-len),y0=30+Math.random()*(H-140),ang=(Math.random()-.5)*.5,x1=x0+Math.cos(ang)*len,y1=y0+Math.sin(ang)*len+(big?50:0);streaks.push({x0:x0,y0:y0,x1:x1,y1:y1,l:big?700:170,L:big?700:170,big:big});IF.ren=(IF.ren||0)+1;
+if(big){var hits=0;for(var k=0;k<6;k++){var f=.3+k*.12,hx=x0+(x1-x0)*f,hy=y0+(y1-y0)*f;if(inside(hx,hy)){hits++;debris(hx,hy)}}log('The space station\'s orbit has decayed with no one left to boost it. It breaks apart on re-entry in a long streak of fire'+(hits?', and debris rains down near '+nearCity(x0+(x1-x0)*.5,y0+(y1-y0)*.5)+'.':', and most of it falls into the sea.'));return}
+if(Math.random()<.05&&inside(x1,y1)){debris(x1,y1);log('Debris from a falling satellite crashes down near '+nearCity(x1,y1)+'.')}else if(Math.random()<.12)log('A dead satellite burns up in a streak of light over '+nearCity(x0+(x1-x0)/2,y0+(y1-y0)/2)+'.')}
+function debris(x,y){IF.deb=(IF.deb||0)+1;rub.push({x:x,y:y,l:900});gscan(gh,x,y,8,function(a){var dx=a.x-x,dy=a.y-y;if(a.t!=='dead'&&a.t!=='z'&&dx*dx+dy*dy<64&&Math.random()<.25)die(a,'collapse')});camps.forEach(function(c){var dx=c.x-x,dy=c.y-y;if(c.ld&&dx*dx+dy*dy<Math.pow(c.r+6,2)){var own=BLD.filter(function(b){return c.ld.up[b]>0});if(own.length){var b=own[Math.random()*own.length|0];c.ld.up[b]--;lsay(c.ld,'is hit by falling satellite debris. '+CUP.filter(function(q){return q[0]===b})[0][1]+' drops to level '+c.ld.up[b]+'.');refreshAll()}}})}
+function techLog(){[['comm',50,'Cell networks are failing as tower batteries and generators run dry.'],['comm',10,'Phone and internet service are gone. Camps talk by radio now, and trade only reaches nearby camps unless a camp runs a generator for its radio.'],['sat',50,'Half the satellites in low orbit have fallen. Weather forecasts are failing, and storms now arrive without warning.'],['gps',50,'GPS is drifting without ground control. Caravans and scavengers get lost more often.'],['cold',25,'Refrigeration has failed across most of the country. Stored food spoils faster unless a camp runs its own generator.']].forEach(function(t){if(IF[t[0]]<t[1]&&!IL['t'+t[0]+t[1]]){IL['t'+t[0]+t[1]]=1;log(t[2])}})}
+var HYB={char_runner:{g:'blazer',n:'blazer',p:'blazers',d:'leaves a trail of fire behind it'},char_brute:{g:'kiln',n:'kiln',p:'kilns',d:'sets fires around itself and burns through walls'},char_screamer:{g:'smokestack',n:'smokestack',p:'smokestacks',d:'screams out clouds of choking smoke that ruin aim'},
+bloat_runner:{g:'riptide',n:'riptide',p:'riptides',d:'swims fast through open water and hunts boats'},bloat_brute:{g:'whale',n:'whale',p:'whales',d:'swims anywhere, rams boats, and bursts in a huge infectious spray when killed'},bloat_screamer:{g:'foghorn',n:'foghorn',p:'foghorns',d:'calls across the water and rolls in fog banks that ruin aim'},
+glow_runner:{g:'flare',n:'flare',p:'flares',d:'leaves a radioactive trail behind it'},glow_brute:{g:'reactor',n:'reactor',p:'reactors',d:'gives off radiation that reaches through walls'},glow_screamer:{g:'beacon',n:'beacon',p:'beacons',d:'screams that light up camps for every zombie around'},
+husk_runner:{g:'dust',n:'dust devil',p:'dust devils',d:'kicks up dust clouds that ruin aim'},husk_brute:{g:'mummy',n:'mummy',p:'mummies',d:'has dried flesh that shrugs off bullets'},husk_screamer:{g:'rattler',n:'rattler',p:'rattlers',d:'has a dry rattling call that carries across the desert and wakes dormant hordes'}},HYs={},fires=[],rads=[],clouds=[];
+var BOMB={n:0,k:0},booms=[];
+function crCouncil(c,d){var L=c.ld,arm=camRes(c).filter(function(a){return a.t==='a'}).length;if(L.up.armory>=2&&d>=180&&arm<c.pop*.35&&L.cash>80)return 'guns';if(zNear(c,120)>=4&&c.fu>c.fu0*.55&&(c.ord||0)<10)return 'bombs';return 'melee'}
+function craftTick(d){camps.forEach(function(c){if(c.pop<=0)return;var L=c.ld,P;if(L){if(L.auto)L.pol.craft=crCouncil(c,d);P=L.pol.craft}else{c.cr=c.cr||(Math.random()<.6?'melee':'bombs');P=(d>240&&Math.random()<.15)?'guns':c.cr}c.wp=c.wp||0;c.ord=c.ord||0;
+if(P==='melee')c.wp=Math.min(c.pop*1.5,c.wp+Math.max(1,Math.round(c.pop*.15)));
+else if(P==='bombs'){if(c.ord<30&&c.fu>c.fu0*.05){c.fu-=c.fu0*.03;c.ord=Math.min(30,c.ord+2+(L?L.up.armory:0));if(Math.random()<.02){var rs=camRes(c).filter(function(a){return a.t==='h'||a.t==='a'});if(rs.length){die(rs[Math.random()*rs.length|0],'fire');if(L)lsay(L,'a pipe bomb goes off in the workshop. One resident is killed.')}}}}
+else if(P==='guns'){var ok=(L?L.up.armory>=2:true)&&d>=180;if(!ok){if(L&&!c.gnw){c.gnw=1;lsay(L,'has no one skilled enough to make guns yet. Gunsmithing needs armory level 2 and becomes possible after month 6. The workshop makes melee weapons meanwhile.')}c.wp=Math.min(c.pop*1.5,c.wp+1)}
+ else{var sk=.3+(L?.1*L.up.aim+.05*L.up.armory:0);if(c.fu>c.fu0*.04&&(!L||L.cash>=40)&&Math.random()<sk){c.fu-=c.fu0*.02;if(L)L.cash-=40;var un=camRes(c).filter(function(a){return a.t==='h'&&!a.baby});if(un.length){un[0].t='a';c.am=Math.min(c.am0,c.am+15);GUNS.n++;if(L)lsay(L,'its gunsmiths finish a working rifle and hand-load 15 rounds. One more resident is armed.')}}}}})}
+var GUNS={n:0};
+function throwBomb(c){var best=null,bn=0;agents.forEach(function(z){if(z.t!=='z'||z.dorm)return;var dx=z.x-c.x,dy=z.y-c.y,d=dx*dx+dy*dy;if(d>110*110||d<Math.pow(c.r+15,2))return;var n=0;gscan(gz,z.x,z.y,12,function(q){if(q.t==='z'&&(q.x-z.x)*(q.x-z.x)+(q.y-z.y)*(q.y-z.y)<144)n++});if(n>bn){bn=n;best=z}});if(!best||bn<3)return;
+c.ord--;c.ot=frame;var bx=best.x,by=best.y,k=0,mol=Math.random()<.5;gscan(gz,bx,by,12,function(q){if(q.t==='z'&&(q.x-bx)*(q.x-bx)+(q.y-by)*(q.y-by)<144&&Math.random()<.7*Math.max(.4,tf(q))){q.t='dead';q.why=mol?'burned':'blown apart';kills++;k++}});
+if(mol)for(var j=0;j<6;j++){var an=Math.random()*6.283,rr=Math.random()*10;fires.push({x:bx+Math.cos(an)*rr,y:by+Math.sin(an)*rr,l:300})}booms.push({x:bx,y:by,l:30});noise(c.x,c.y,hr*2.5);c.nz=Math.min(100,c.nz+30);c.fire=frame;BOMB.n++;BOMB.k+=k;
+if(c.ld&&frame-(c.bml||-1e9)>1500){c.bml=frame;lsay(c.ld,'throws '+(mol?'a Molotov':'a pipe bomb')+' into the crowd outside and takes down '+pl(k,'zombie')+'.')}}
+var GC={blazer:'#ff4d00',kiln:'#d9480f',smokestack:'#6b6b6b',riptide:'#1fa2a8',whale:'#14606b',foghorn:'#7f9bb0',flare:'#b8f21b',reactor:'#5fbf1a',beacon:'#e6f542',dust:'#d2a86a',mummy:'#e8dcc0',rattler:'#9c6b3c',dog:'#8b5a2b',rat:'#7d7d7d',seal:'#3d4f5c',bird:'#8a1f1f',mat_base:'#b0306a',mat_char:'#e8590c',mat_bloat:'#0b7285',mat_glow:'#94d82d',mat_husk:'#c99a5b'};
+function glyph(g,k,x,y,ang,sc){sc=sc||1;var t=frame||0;g.save();g.translate(x,y);g.scale(sc,sc);g.fillStyle=GC[k];g.strokeStyle='#1d1d1b';g.lineWidth=.7;g.beginPath();
+if(k==='blazer'){var fl=1+.15*Math.sin(t*.5+x);g.moveTo(0,-5*fl);g.quadraticCurveTo(4,-1,2.6,3);g.quadraticCurveTo(0,4.6,-2.6,3);g.quadraticCurveTo(-4,-1,0,-5*fl);g.fill();g.stroke();g.fillStyle='#ffd23d';g.beginPath();g.arc(0,1.5,1.4,0,6.283);g.fill()}
+else if(k==='kiln'){g.rect(-3.5,-3.5,7,7);g.fill();g.stroke();g.fillStyle='#ffc23d';g.fillRect(-1.5,-1.5,3,3)}
+else if(k==='smokestack'){g.rect(-1.8,-1,3.6,6);g.fill();g.stroke();g.fillStyle='#a8a8a8';g.beginPath();g.arc(.8,-3,2,0,6.283);g.arc(3,-5.2,1.5,0,6.283);g.fill()}
+else if(k==='riptide'){g.strokeStyle=GC[k];g.lineWidth=2.2;g.moveTo(-5,1);g.quadraticCurveTo(-2.5,-3.5,0,1);g.quadraticCurveTo(2.5,5.5,5,1);g.stroke()}
+else if(k==='whale'){g.rotate(ang||0);g.ellipse(0,0,6,3,0,0,6.283);g.fill();g.stroke();g.beginPath();g.moveTo(-5.5,0);g.lineTo(-9,-3);g.lineTo(-9,3);g.closePath();g.fill();g.stroke()}
+else if(k==='foghorn'){g.arc(0,0,2.6,0,6.283);g.fill();g.stroke();g.beginPath();g.strokeStyle=GC[k];g.lineWidth=1.2;g.arc(0,0,5,0,6.283);g.stroke()}
+else if(k==='flare'){for(var q=0;q<8;q++){var r=q%2?1.4:5,an=q*Math.PI/4-Math.PI/2;g.lineTo(Math.cos(an)*r,Math.sin(an)*r)}g.closePath();g.fill();g.stroke()}
+else if(k==='reactor'){g.globalAlpha*=.3;g.arc(0,0,7+Math.sin(t*.15+x)*1.5,0,6.283);g.fill();g.globalAlpha/=.3;g.beginPath();for(var q2=0;q2<6;q2++){var a2=q2*Math.PI/3;g.lineTo(Math.cos(a2)*4,Math.sin(a2)*4)}g.closePath();g.fill();g.stroke()}
+else if(k==='beacon'){g.moveTo(0,-4);g.lineTo(3,0);g.lineTo(0,4);g.lineTo(-3,0);g.closePath();g.fill();g.stroke();g.strokeStyle=GC[k];g.lineWidth=1;g.beginPath();[[0,-5,0,-7],[4,0,6.5,0],[0,5,0,7],[-4,0,-6.5,0]].forEach(function(r2){g.moveTo(r2[0],r2[1]);g.lineTo(r2[2],r2[3])});g.stroke()}
+else if(k==='dust'){g.strokeStyle=GC[k];g.lineWidth=1.6;g.arc(0,0,1.5,0,4.5);g.stroke();g.beginPath();g.arc(0,0,3.5,1,5.6);g.stroke();g.beginPath();g.arc(0,0,5.2,2,6.6);g.stroke()}
+else if(k==='mummy'){g.rect(-3,-4,6,8);g.fill();g.stroke();g.strokeStyle='#8a7a5a';g.beginPath();[-2,0,2].forEach(function(yy){g.moveTo(-3,yy);g.lineTo(3,yy+1)});g.stroke()}
+else if(k==='rattler'){g.strokeStyle=GC[k];g.lineWidth=1.8;g.moveTo(-5,2);g.lineTo(-2.5,-2);g.lineTo(0,2);g.lineTo(2.5,-2);g.lineTo(5,2);g.stroke();g.beginPath();g.fillStyle=GC[k];g.arc(5.5,2,1.3,0,6.283);g.fill()}
+else if(k==='dog'){g.rotate(ang||0);g.ellipse(0,0,3.6,1.8,0,0,6.283);g.fill();g.stroke();g.beginPath();g.arc(3.8,0,1.5,0,6.283);g.fill();g.stroke();g.beginPath();g.moveTo(4,-1.2);g.lineTo(4.6,-2.8);g.lineTo(5.2,-1);g.fill()}
+else if(k==='rat'){g.rotate(ang||0);g.ellipse(0,0,2.2,1.2,0,0,6.283);g.fill();g.strokeStyle=GC[k];g.beginPath();g.moveTo(-2,0);g.quadraticCurveTo(-4,1.5,-5,0);g.stroke()}
+else if(k==='seal'){g.rotate(ang||0);g.ellipse(0,0,4,1.7,0,0,6.283);g.fill();g.stroke();g.beginPath();g.moveTo(-3.5,0);g.lineTo(-5.5,-1.5);g.lineTo(-5.5,1.5);g.closePath();g.fill()}
+else if(k.indexOf('mat_')===0){g.globalAlpha*=.25;g.arc(0,0,7,0,6.283);g.fill();g.globalAlpha/=.25;g.beginPath();g.arc(0,1.2,4.2,0,6.283);g.fill();g.stroke();g.beginPath();g.moveTo(-4,-1.5);g.lineTo(-4.2,-6.2);g.lineTo(-2,-3.8);g.lineTo(0,-7);g.lineTo(2,-3.8);g.lineTo(4.2,-6.2);g.lineTo(4,-1.5);g.closePath();g.fill();g.stroke()}
+else if(k==='bird'){g.strokeStyle=GC[k];g.lineWidth=1.2;g.moveTo(-3.5,-2);g.lineTo(0,0);g.lineTo(3.5,-2);g.stroke()}
+g.restore()}
+function animalsAtCamps(){if(!Object.keys(SH).length)return;camps.forEach(function(c){if(c.pop<=0)return;var P=c.ld?c.ld.pol:(c.ap||{});if(SH.rat&&P.pest!=='traps'){var n=(c.ratT&&frame-c.ratT<3000)?6:2;for(var k=0;k<n;k++){var an=frame*.02*(k%2?1:-1)+k*2.1,rx=c.x+Math.cos(an)*(c.r+3),ry=c.y+Math.sin(an)*(c.r+3);glyph(ctx,'rat',rx,ry,an+(k%2?1.57:-1.57))}}
+if(SH.seal&&c.boat&&P.watch!=='watch'){for(var k2=0;k2<2;k2++){var a2=k2*3+frame*.004,sx=c.x+Math.cos(a2)*(c.r+9),sy=c.y+Math.sin(a2)*(c.r+9)+Math.sin(frame*.08+k2)*1.2;glyph(ctx,'seal',sx,sy,a2+1.57)}}})}
+function buildLegend(){var lg=document.querySelector('.legend');if(!lg)return;[['blazer','Blazer (charred runner)'],['kiln','Kiln (charred brute)'],['smokestack','Smokestack (charred screamer)'],['riptide','Riptide (bloated runner)'],['whale','Whale (bloated brute)'],['foghorn','Foghorn (bloated screamer)'],['flare','Flare (glowing runner)'],['reactor','Reactor (glowing brute)'],['beacon','Beacon (glowing screamer)'],['dust','Dust devil (husk runner)'],['mummy','Mummy (husk brute)'],['rattler','Rattler (husk screamer)'],['dog','Rot hound (infected dog)'],['rat','Gnawers at a camp (infected rats)'],['bird','Carrion flock (infected birds)'],['seal','Selkie (infected seal or sea lion)'],['mat_base','Matriarch (pregnant when she turned)'],['mat_char','Pyre Mother (matriarch, wildfire)'],['mat_bloat','Tide Mother (matriarch, flood)'],['mat_glow','Radiant Mother (matriarch, fallout)'],['mat_husk','Dust Mother (matriarch, desert)']].forEach(function(e){var sp=document.createElement('span');sp.style.cssText='display:inline-flex;align-items:center;gap:5px';var cv2=document.createElement('canvas');cv2.width=36;cv2.height=36;cv2.style.cssText='width:18px;height:18px';var g=cv2.getContext('2d');g.scale(2,2);glyph(g,e[0],9,9,0,e[0]==='whale'?.8:1);sp.appendChild(cv2);sp.appendChild(document.createTextNode(e[1]));lg.appendChild(sp)})}
+buildLegend();
+var MAT={n:0,saved:0,lost:0,k:0,live:[],seen:{}};
+var MATN={base:{n:'Matriarch',d:'She was pregnant when she turned. She guards her ground, gathers a horde around her, and makes the zombies near her tougher and more aggressive.'},char:{n:'Pyre Mother',d:'A matriarch reborn in wildfire. Her nest is ringed with fire, and her brood comes out charred.'},bloat:{n:'Tide Mother',d:'A matriarch reborn in floodwater. She swims, and her brood bloats and floats out after boats.'},glow:{n:'Radiant Mother',d:'A matriarch reborn in fallout. Her radiation sickens anyone near her nest, and her brood glows.'},husk:{n:'Dust Mother',d:'A matriarch dried out by desert heat. Dust storms hang over her nest and ruin aim.'}};
+function matDay(){camps.forEach(function(c){if(c.pop<=0)return;agents.forEach(function(a){if(a.cp!==c||a.t!=='i'||!a.pm||a.pmd)return;EVT.mom=(EVT.mom||0)+1;var L=c.ld,cl=L?L.up.clinic:(Math.random()<.3?1:0);if(Math.random()>=.4+.15*cl)return;a.pmd=1;var msg;
+ if(cl>0&&c.ab>=5&&a.preg){c.ab-=5;var near=(a.preg-gameDays())<60;if(Math.random()<.25+.15*cl+(near?.15:0)){var bp=cpos(c),b=mk('h',bp[0],bp[1]);b.ox=b.x;b.oy=b.y;b.baby=gameDays();b.hun=0;b.cp=c;c.pop++;agents.push(b);births++;MAT.saved++;msg='finds that a pregnant resident has been infected. The clinic delivers her baby early, and the baby is healthy. The mother is taken outside the walls before she turns.'}
+  else{MAT.lost++;msg='finds that a pregnant resident has been infected. The clinic tries an early delivery, but the baby does not survive. The mother is taken outside the walls before she turns.'}a.preg=0}
+ else msg='finds that a pregnant resident has been infected. With no clinic able to help, she is taken outside the walls before she turns.';
+ a.cp=null;c.pop--;var an=Math.random()*6.283,ox=c.x+Math.cos(an)*(c.r+110),oy=c.y+Math.sin(an)*(c.r+110),op=inside(ox,oy)?[ox,oy]:rp(ox,oy,40);a.x=a.ox=op[0];a.y=a.oy=op[1];if(L)lsay(L,msg)})})}
+function matTick(a,i){var f=frame+i,k=a.sp||'base';if(a.mls!==k){a.mls=k;if(!MAT.seen[k]){MAT.seen[k]=1;log('A new kind of infected has appeared near '+nearCity(a.x,a.y)+': the '+MATN[k].n+'. '+MATN[k].d)}}
+var dx=a.x-a.hx,dy=a.y-a.hy;if(dx*dx+dy*dy>60*60){a.tx=a.hx;a.ty=a.hy;a.tt=120}
+if(f%30===0)gscan(gz,a.x,a.y,80,function(b){if(b.t!=='z'||b===a||b.mat)return;var ex=b.x-a.x,ey=b.y-a.y,d=ex*ex+ey*ey;if(d<45*45){b.brood=frame+60;if(a.sp&&!b.sp&&Math.random()<(a.sp==='bloat'?.03:.01))b.sp=a.sp}else if(!(b.tt>0)&&Math.random()<.1){b.tx=a.hx+(Math.random()-.5)*40;b.ty=a.hy+(Math.random()-.5)*40;b.tt=200;b.dorm=0}});
+if(a.sp==='char'){if(f%40===0){var an=Math.random()*6.283,rr=10+Math.random()*25,fx=a.hx+Math.cos(an)*rr,fy=a.hy+Math.sin(an)*rr;if(inside(fx,fy))fires.push({x:fx,y:fy,l:400})}}
+else if(a.sp==='glow'){if(f%10===0)gscan(gh,a.x,a.y,45,function(b){var ex=b.x-a.x,ey=b.y-a.y;if((b.t==='h'||b.t==='a')&&ex*ex+ey*ey<2025&&Math.random()<.01)sicken(b,'radiation')})}
+else if(a.sp==='husk'){if(f%90===0)clouds.push({x:a.hx,y:a.hy,r:45,l:400,L:400,k:'dust'})}}
+function matSweep(){if(!MAT.live.length)return;MAT.live=MAT.live.filter(function(a){if(a.t==='z')return true;MAT.k++;if(frame-(a.mb||0)>400)log('The '+MATN[a.sp||'base'].n+' near '+nearCity(a.x,a.y)+' is dead. Her brood scatters.');return false})}
+function hybridTick(a,i){var k=a.sp+'_'+a.mut,H=HYB[k];if(!H)return;if(!a.hy){a.hy=1;if(!HYs[k]){HYs[k]=1;log('A new hybrid has appeared near '+nearCity(a.x,a.y)+': the '+H.n+'. It '+H.d+'.')}}var f=frame+i;
+if(k==='char_runner'){if(f%6===0&&inside(a.x,a.y))fires.push({x:a.x,y:a.y,l:420})}
+else if(k==='char_brute'){if(f%25===0)for(var q=0;q<3;q++){var an=Math.random()*6.283;fires.push({x:a.x+Math.cos(an)*6,y:a.y+Math.sin(an)*6,l:500})}}
+else if(k==='glow_runner'){if(f%6===0)rads.push({x:a.x,y:a.y,l:600})}
+else if(k==='glow_brute'){if(f%10===0)gscan(gh,a.x,a.y,22,function(b){var dx=b.x-a.x,dy=b.y-a.y;if((b.t==='h'||b.t==='a')&&dx*dx+dy*dy<484&&Math.random()<.02)sicken(b,'radiation')})}
+else if(k==='husk_runner'){if(f%30===0)clouds.push({x:a.x,y:a.y,r:22,l:500,L:500,k:'dust'})}
+else if(k==='bloat_runner'||k==='bloat_brute'){if(f%10===0){var B=null,bd=160*160;camps.forEach(function(c){if(!c.boat)return;var dx=c.x-a.x,dy=c.y-a.y,d=dx*dx+dy*dy;if(d<bd){bd=d;B=c}});if(B){a.tx=B.x;a.ty=B.y;a.tt=60;if(k==='bloat_brute'&&bd<B.r*B.r&&(a.ram||0)<frame){a.ram=frame+1400;B.fu=Math.max(0,B.fu-B.fu0*.05);var rs=camRes(B),ov=rs.length&&Math.random()<.5;if(ov)die(rs[Math.random()*rs.length|0],'flood');var m='a whale rams the boats and smashes fuel tanks'+(ov?', throwing someone overboard':'')+'.';if(B.ld)lsay(B.ld,m);else log('Off '+B.port+', '+m)}}}}}
+function inCloud(x,y){for(var i=0;i<clouds.length;i++){var c=clouds[i],dx=x-c.x,dy=y-c.y;if(dx*dx+dy*dy<c.r*c.r)return true}return false}
+function ecoTick(){if(booms.length)booms=booms.filter(function(b){return --b.l>0});if(!fires.length&&!rads.length&&!clouds.length)return;fires=fires.filter(function(f){return --f.l>0});rads=rads.filter(function(f){return --f.l>0});clouds=clouds.filter(function(c){return --c.l>0});if(frame%5)return;
+fires.forEach(function(f){gscan(gh,f.x,f.y,5,function(b){var dx=b.x-f.x,dy=b.y-f.y;if((b.t==='h'||b.t==='a'||b.t==='i')&&dx*dx+dy*dy<20&&Math.random()<.03)die(b,'fire')});gscan(gz,f.x,f.y,5,function(z){var dx=z.x-f.x,dy=z.y-f.y;if(z.t==='z'&&z.sp!=='char'&&dx*dx+dy*dy<20&&Math.random()<.03){z.t='dead';z.why='burned';zi++}})});
+rads.forEach(function(f){gscan(gh,f.x,f.y,5,function(b){var dx=b.x-f.x,dy=b.y-f.y;if((b.t==='h'||b.t==='a')&&dx*dx+dy*dy<20&&Math.random()<.02)sicken(b,'radiation')})});
+if(frame%50===0)camps.forEach(function(c){var n=0;fires.forEach(function(f){var dx=f.x-c.x,dy=f.y-c.y;if(dx*dx+dy*dy<c.r*c.r)n++});if(n){c.food=Math.max(0,c.food-c.f0*.0005*Math.min(n,6));if(c.ld&&frame-(c.fwl||-1e9)>2000){c.fwl=frame;lsay(c.ld,'fire from a burning trail spreads into the camp. Food stores are burning.')}}})}
+function infraTick(){ecoTick();hazTick();var d=idr,mil=0;var rn=0;for(var i=0;i<agents.length;i++){var ga=agents[i];if(ga.mil&&ga.t==='a')mil++;}leaders.forEach(function(L){if(!L.fallen&&L.pol.exp==='repair')rn+=Math.min(1,L.camp.pop/30)});
+var rep=Math.min(.0006,mil*.00005)+rn*.0008,rnd=function(){return .6+Math.random()*.8};
+IF.roads=Math.max(0,Math.min(100,IF.roads-d*.8*rnd()+rep));IF.build=Math.max(0,Math.min(100,IF.build-d*.6*rnd()+rep));IF.plumb=Math.max(0,Math.min(100,IF.plumb-d*rnd()+rep));IF.grid=Math.max(0,Math.min(100,IF.grid-d*1.2*rnd()+rep));
+var gd=gameDays();IF.comm=Math.max(0,Math.min(IF.grid+25,100,IF.comm-d*(IF.grid<60?3.5:.6)*rnd()+rep*.5));IF.cold=Math.max(0,Math.min(IF.cold+rep,IF.grid*1.1+3,100));var sT=Math.max(5,100-Math.pow(gd/1095,1.15)*75);if(IF.sat>sT){var dr2=IF.sat-sT;IF.sat=sT;if(Math.random()<dr2*5)reentry(false)}IF.gps=Math.min(IF.gps,gd<45?100:Math.max(8,100-(gd-45)*.2));if(!IF.issd&&gd>=IF.iss){IF.issd=1;reentry(true)}streaks=streaks.filter(function(q){return --q.l>0});techLog();
+[['roads','Roads'],['build','Buildings'],['plumb','Running water and plumbing'],['grid','The power grid']].forEach(function(s){var v=IF[s[0]];[50,25].forEach(function(t){if(v<t&&!IL[s[0]+t]){IL[s[0]+t]=1;log(s[1]+' down to '+t+'%'+(t===25?' and failing.':'.'))}})});
+plants.forEach(function(p){if(p.melt){if(p.r<55)p.r+=.03;return}p.m=Math.max(0,Math.min(100,p.m-d*.9*rnd()+rep));if(p.m<25&&Math.random()<(25-p.m)/25*.0004){p.melt=1;p.r=5;p.mt=gameDays();IF.grid=Math.max(0,IF.grid-10);log(p.n+' suffers a meltdown after failed maintenance. Fallout is spreading.')}});
+dams.forEach(function(p){if(!p.fail){p.i=Math.max(0,Math.min(100,p.i-d*.8*rnd()+rep));if(p.i<20&&Math.random()<(20-p.i)/20*.0004){p.fail=1;p.t=0;p.r=10;IF.plumb=Math.max(0,IF.plumb-15);EVT.damFail++;log(p.n+' fails. A flood sweeps downstream.')}}
+else if(p.fail===1){p.t++;p.w=p.t<2200?Math.min(16,4+p.t*.03):Math.max(0,16-(p.t-2200)*.012);p.r=p.w;if(p.t>2200&&p.w<=0)p.fail=2}});
+rub=rub.filter(function(r){return --r.l>0});marks=marks.filter(function(m){return --m.l>0});
+if(Math.random()<Math.pow(1-IF.build/100,2)*.0008){var q=hp(),c2=0;colN++;rub.push({x:q[0],y:q[1],l:900});noise(q[0],q[1],hr*1.5);
+agents.forEach(function(a){if(a.t==='dead')return;var dx=a.x-q[0],dy=a.y-q[1];if(dx*dx+dy*dy<576&&Math.random()<.1){if(a.t==='h'||a.t==='a'||a.t==='i'){die(a,'collapse');c2++}else if(a.t==='z'){a.t='dead';a.why='buried in rubble';zi++}}});
+log('A building collapses'+(c2?', killing '+c2+'.':'.'))}
+camps.forEach(function(c){dams.forEach(function(p){if(p.fail!==1||p.w<=0||c.fl)return;if(floodHit(p,c.x,c.y,c.r)){c.fl=1;c.w=0;c.food*=.5;log('A flood contaminates a camp\'s water and ruins half its food.')}})});
+for(var k=0;k<agents.length;k++){var a=agents[k];if(a.t==='dead')continue;var hu=(a.t==='h'||a.t==='a'||a.t==='i');
+plants.forEach(function(p){if(!p.melt||a.t==='dead')return;var dx=a.x-p.x,dy=a.y-p.y,r2=dx*dx+dy*dy;if(inPlume(p,a.x,a.y)){if(hu){if(a.t!=='i'&&Math.random()<(a.cp?.0025:.005)*Math.exp(-(gameDays()-(p.mt||0))/120))sicken(a,'radiation');if(!a.cp){var dd=Math.sqrt(r2)||1;a.x+=dx/dd*.5;a.y+=dy/dd*.5}}else if(a.t==='z')a.za=(a.za||0)+4}});
+dams.forEach(function(p){if(p.fail!==1||p.w<=0||a.t==='dead')return;if(Math.random()<.01&&floodHit(p,a.x,a.y,0)){if(hu)die(a,'flood');else if(a.t==='z'&&a.sp!=='bloat'&&Math.random()<.3){a.t='dead';a.why='drowned';zi++}}})}}
+var PANG=-.25;
+function plumeGeo(p){var L=p.r*2.8,W=Math.max(4,p.r*.75);return{L:L,W:W,cx:p.x+Math.cos(PANG)*L*.42,cy:p.y+Math.sin(PANG)*L*.42}}
+function inPlume(p,x,y){if(!p.melt||p.r<=0)return false;var g=plumeGeo(p),dx=x-g.cx,dy=y-g.cy,u=dx*Math.cos(PANG)+dy*Math.sin(PANG),v=-dx*Math.sin(PANG)+dy*Math.cos(PANG);return (u*u)/(g.L*g.L/4)+(v*v)/(g.W*g.W)<1}
+function floodHit(p,x,y,pad){var front=Math.min(1,p.t/600)*p.L,w=p.w+pad;for(var k=1;k<p.pts.length;k++){if(p.cl[k-1]>front)break;var ax=p.pts[k-1][0],ay=p.pts[k-1][1],bx=p.pts[k][0],by=p.pts[k][1];if(p.cl[k]>front){var f=(front-p.cl[k-1])/(p.cl[k]-p.cl[k-1]);bx=ax+(bx-ax)*f;by=ay+(by-ay)*f}var vx=bx-ax,vy=by-ay,l2=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/l2)),qx=ax+vx*t-x,qy=ay+vy*t-y;if(qx*qx+qy*qy<w*w)return true}return false}
+function floodPath(p,frac){ctx.beginPath();var front=frac*p.L;ctx.moveTo(p.pts[0][0],p.pts[0][1]);for(var k=1;k<p.pts.length;k++){if(p.cl[k-1]>front)break;var bx=p.pts[k][0],by=p.pts[k][1];if(p.cl[k]>front){var f=(front-p.cl[k-1])/(p.cl[k]-p.cl[k-1]);bx=p.pts[k-1][0]+(bx-p.pts[k-1][0])*f;by=p.pts[k-1][1]+(by-p.pts[k-1][1])*f}ctx.lineTo(bx,by)}}
+function warnRing(x,y,txt){var pulse=.45+.35*Math.sin(frame*.15+x);ctx.globalAlpha=pulse;ctx.strokeStyle='#e08a1e';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,9,0,6.283);ctx.stroke();ctx.globalAlpha=.85;ctx.fillStyle='#b4600a';ctx.font='italic 9px Georgia';ctx.textAlign='center';ctx.fillText(txt,x,y-12);ctx.lineWidth=1}
+function drawInfra(){drawHaz();ctx.save();booms.forEach(function(b){ctx.globalAlpha=b.l/30;ctx.strokeStyle='#ffb347';ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,(30-b.l)*.6+3,0,6.283);ctx.stroke()});ctx.lineWidth=1;ctx.globalAlpha=1;clouds.forEach(function(c){ctx.globalAlpha=.28*c.l/c.L;ctx.fillStyle=c.k==='dust'?'#c8a165':c.k==='fog'?'#9fb4c4':'#555';ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,6.283);ctx.fill()});fires.forEach(function(f){ctx.globalAlpha=Math.min(1,f.l/150)*(.6+.4*Math.random());ctx.fillStyle=Math.random()<.5?'#ff7a1a':'#ffc23d';ctx.fillRect(f.x-1.5,f.y-1.5,3,3)});rads.forEach(function(f){ctx.globalAlpha=Math.min(1,f.l/200)*.7;ctx.fillStyle='#8fd11f';ctx.fillRect(f.x-1,f.y-1,2,2)});ctx.globalAlpha=1;if(SH.bird){while(flocks.length<5)flocks.push({x:Math.random()*W,y:Math.random()*H,o:Math.random()*6});var fm=gDate().getMonth(),fvy=(fm>=2&&fm<=4)?-.35:(fm>=8&&fm<=10)?.35:0;ctx.strokeStyle=GC.bird;ctx.lineWidth=1.2;flocks.forEach(function(f){f.x+=.25*Math.cos(f.o+frame*.002);f.y+=fvy+.1*Math.sin(f.o+frame*.003);if(f.y<-10)f.y=H+5;if(f.y>H+10)f.y=-5;if(f.x<-10)f.x=W+5;if(f.x>W+10)f.x=-5;for(var k=0;k<5;k++){var bx=f.x+(k%3-1)*7+(k>2?3:0),by=f.y+(k>2?6:Math.abs(k-1)*3);ctx.beginPath();ctx.moveTo(bx-3,by-2);ctx.lineTo(bx,by);ctx.lineTo(bx+3,by-2);ctx.stroke()}})}streaks.forEach(function(q){var p=Math.min(1,(1-q.l/q.L)*1.6),hx=q.x0+(q.x1-q.x0)*p,hy=q.y0+(q.y1-q.y0)*p,dx=q.x1-q.x0,dy=q.y1-q.y0,dd=Math.sqrt(dx*dx+dy*dy)||1,tl=q.big?110:45,tx=hx-dx/dd*tl,ty=hy-dy/dd*tl,g=ctx.createLinearGradient(tx,ty,hx,hy);g.addColorStop(0,'rgba(255,120,30,0)');g.addColorStop(1,'rgba(255,225,160,'+(q.l/q.L).toFixed(2)+')');ctx.strokeStyle=g;ctx.lineWidth=q.big?3:1.6;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(hx,hy);ctx.stroke()});ctx.lineWidth=1;
+marks.forEach(function(m){ctx.globalAlpha=Math.min(1,m.l/300)*.9;if(m.k==='stash'){ctx.fillStyle='#d4a017';ctx.fillRect(m.x-2,m.y-2,4,4)}else{ctx.strokeStyle=m.occ?'#4f9a36':css('--mute');ctx.lineWidth=1.5;ctx.strokeRect(m.x-4,m.y-4,8,8);ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(m.x-2,m.y-2,4,4)}});ctx.globalAlpha=1;
+rub.forEach(function(r){ctx.globalAlpha=.4*r.l/900;ctx.fillStyle=css('--mute');ctx.beginPath();ctx.arc(r.x,r.y,12,0,6.283);ctx.fill()});
+plants.forEach(function(p){if(p.melt&&p.r>0){var g=plumeGeo(p),age=gameDays()-(p.mt||0),I=Math.exp(-age/120);ctx.save();ctx.translate(g.cx,g.cy);ctx.rotate(PANG);var gr=ctx.createRadialGradient(-g.L*.3,0,0,0,0,g.L/2);gr.addColorStop(0,'rgba(170,190,20,'+(.25+.3*I)+')');gr.addColorStop(1,'rgba(170,190,20,'+(.05+.08*I)+')');ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(0,0,g.L/2,g.W,0,0,6.283);ctx.fill();ctx.globalAlpha=.4+.4*I;ctx.strokeStyle='#7d8c0e';ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+ ctx.globalAlpha=.85;ctx.fillStyle='#5f6b08';ctx.font='italic 10px Georgia';ctx.textAlign='center';ctx.fillText(I>.3?'Fallout zone':'Contaminated land',g.cx,g.cy-g.W-3)}
+else if(!p.melt&&p.m<35)warnRing(p.x,p.y,'Plant failing');
+ctx.globalAlpha=1;ctx.fillStyle=p.melt?css('--zomb'):css('--ink');ctx.save();ctx.translate(p.x,p.y);ctx.rotate(.785);ctx.fillRect(-3.5,-3.5,7,7);ctx.restore();ctx.fillRect(p.x-9,p.y+8,18*p.m/100,2)});
+dams.forEach(function(p){ctx.lineCap='round';ctx.lineJoin='round';
+ if(p.fail===2||(p.fail===1&&p.t>2200)){ctx.globalAlpha=.22;ctx.strokeStyle='#7a5a32';ctx.lineWidth=12;floodPath(p,1);ctx.stroke()}
+ if(p.fail===1&&p.w>0){var fr=Math.min(1,p.t/600);ctx.globalAlpha=.5;ctx.strokeStyle='#2f78c4';ctx.lineWidth=p.w*2;floodPath(p,fr);ctx.stroke();ctx.globalAlpha=.85;ctx.strokeStyle='#bfe0ff';ctx.lineWidth=2;floodPath(p,fr);ctx.stroke();
+  if(fr<1){var q=p.pts,front=fr*p.L,k=1;while(k<q.length-1&&p.cl[k]<front)k++;var f=(front-p.cl[k-1])/(p.cl[k]-p.cl[k-1]);ctx.globalAlpha=.7;ctx.fillStyle='#bfe0ff';ctx.beginPath();ctx.arc(q[k-1][0]+(q[k][0]-q[k-1][0])*f,q[k-1][1]+(q[k][1]-q[k-1][1])*f,p.w*.9,0,6.283);ctx.fill()}
+  ctx.globalAlpha=.9;ctx.fillStyle='#1f5a96';ctx.font='italic 10px Georgia';ctx.textAlign='left';ctx.fillText('Flood',p.x+8,p.y-6)}
+ else if(!p.fail&&p.i<35)warnRing(p.x,p.y,'Dam cracking');
+ ctx.lineCap='butt';ctx.lineWidth=1;ctx.globalAlpha=1;ctx.fillStyle=p.fail?css('--zomb'):'#3a8fc0';ctx.fillRect(p.x-4,p.y-2.5,8,5);ctx.fillStyle=css('--ink');ctx.fillRect(p.x-9,p.y+7,18*p.i/100,2)});
+ctx.restore()}
+var USC=[['New York',-74,40.7],['Los Angeles',-118.2,34],['Chicago',-87.6,41.9],['Dallas',-96.8,32.8],['Houston',-95.4,29.8],['Washington DC',-77,38.9],['Miami',-80.2,25.8],['Atlanta',-84.4,33.7],['Phoenix',-112,33.4],['Boston',-71.1,42.4],['San Francisco',-122.4,37.8],['Seattle',-122.3,47.6],['Detroit',-83,42.3],['Minneapolis',-93.3,45],['Denver',-105,39.7],['Las Vegas',-115.1,36.2],['Salt Lake City',-111.9,40.8],['Portland',-122.7,45.5],['Kansas City',-94.6,39.1],['St. Louis',-90.2,38.6],['New Orleans',-90.1,30],['Nashville',-86.8,36.2],['Charlotte',-80.8,35.2],['Philadelphia',-75.2,40],['Pittsburgh',-80,40.4],['Cleveland',-81.7,41.5],['Indianapolis',-86.2,39.8],['Memphis',-90,35.1],['San Antonio',-98.5,29.4],['Albuquerque',-106.6,35.1],['Oklahoma City',-97.5,35.5],['Boise',-116.2,43.6],['Billings',-108.5,45.8],['Omaha',-96,41.3],['Tampa',-82.5,27.9],['Raleigh',-78.6,35.8],['Louisville',-85.8,38.3],['Buffalo',-78.9,42.9],['San Diego',-117.2,32.7],['Sacramento',-121.5,38.6],['Jacksonville',-81.7,30.3],['Birmingham',-86.8,33.5],['Fargo',-96.8,46.9],['Rapid City',-103.2,44.1],['Little Rock',-92.3,34.7],['Cincinnati',-84.5,39.1]];
+var BORD=[[[-124.2,42],[-117.03,42]],[[-120,42],[-120,39],[-114.63,35]],[[-124,46.25],[-123.3,46.15],[-122.8,45.65],[-121.2,45.65],[-119.5,45.9],[-117,46]],[[-117.04,46],[-117.04,49]],[[-117.04,46],[-116.9,45.3],[-116.5,44.8],[-117.2,44.3],[-117.03,43.8],[-117.03,42]],[[-117.03,42],[-111.05,42]],[[-114.04,42],[-114.04,37]],[[-114.04,37],[-114.75,36.1],[-114.63,35]],[[-111.05,42],[-111.05,41],[-109.05,41]],[[-111.05,45],[-111.05,42]],[[-109.05,41],[-102.05,41]],[[-109.05,41],[-109.05,31.33]],[[-114.04,37],[-109.05,37]],[[-109.05,37],[-103,37]],[[-103.05,37],[-103.05,32],[-106.6,32]],[[-111.05,44.5],[-112.8,44.4],[-113.8,45.6],[-114.5,46.6],[-115.7,47.7],[-116.05,48],[-116.05,49]],[[-111.05,45],[-104.05,45]],[[-104.05,49],[-104.05,41]],[[-104.05,45.94],[-96.56,45.94]],[[-97.2,49],[-97.2,48.2],[-96.8,47],[-96.56,45.94]],[[-96.56,45.94],[-96.45,43.5]],[[-104.05,43],[-98.5,43],[-97.5,42.85],[-96.5,42.5]],[[-96.45,43.5],[-91.2,43.5]],[[-95.8,40.6],[-91.5,40.6]],[[-92.1,46.7],[-92.3,46.1],[-92.7,45.6],[-92.8,44.8],[-91.2,43.5]],[[-90.4,46.57],[-89.1,46.1],[-88.1,45.8],[-87.6,45.1]],[[-90.65,42.5],[-87.8,42.5]],[[-87.53,41.7],[-87.53,39.3],[-88,37.8]],[[-84.8,41.7],[-84.8,39.1]],[[-87.5,41.7],[-83.5,41.7]],[[-84.8,39.1],[-83.7,38.6],[-82.6,38.4],[-81.7,39.1],[-80.9,39.7],[-80.52,40.6]],[[-80.52,40.6],[-80.52,42]],[[-80.52,40.6],[-80.52,39.72],[-79.48,39.72],[-75.8,39.72]],[[-79.76,42],[-75.35,42],[-74.7,41.35]],[[-74.7,41.35],[-75.1,40.8],[-75.2,40],[-75.4,39.8],[-75.8,39.72]],[[-74.7,41.35],[-73.9,41]],[[-73.7,41.1],[-73.5,42.05],[-73.3,42.75],[-73.3,45]],[[-72.5,42.7],[-72.4,43.5],[-72,44.3],[-71.5,45]],[[-73.3,42.75],[-72.5,42.73],[-71.3,42.7]],[[-73.5,42.05],[-71.8,42.02],[-71.4,42]],[[-71.8,42.02],[-71.8,41.3]],[[-70.7,43.1],[-70.95,43.5],[-71.1,45.3]],[[-75.8,39.72],[-75.8,38.45],[-75.05,38.45]],[[-79.48,39.2],[-78.4,39.6],[-77.5,39.3],[-77,38.9],[-77.3,38.4],[-76.3,38]],[[-79.48,39.2],[-80.3,37.5],[-81.9,37.3]],[[-82.6,38.4],[-82,37.55],[-83.7,36.6]],[[-83.7,36.6],[-81.7,36.6],[-75.9,36.55]],[[-89.5,36.5],[-83.7,36.6]],[[-84.3,35],[-83.1,35.7],[-82,36.1],[-81.7,36.6]],[[-83.1,35],[-82,35.2],[-81,35.1],[-80.8,34.8],[-79.7,34.8],[-78.6,33.9]],[[-83.1,35],[-82.3,33.9],[-81.5,33],[-81,32.1]],[[-88.2,35],[-83.1,35]],[[-90.3,35],[-88.2,35]],[[-85.6,35],[-85.2,32.9],[-85,31]],[[-88.2,35],[-88.4,32],[-88.4,30.4]],[[-85,31],[-87.6,31],[-87.6,30.3]],[[-85,31],[-84.9,30.7],[-82.2,30.55],[-81.5,30.7]],[[-91.6,31],[-89.7,31],[-89.55,30.2]],[[-94.04,33],[-91.2,33]],[[-94.6,36.5],[-90.2,36.5],[-90.4,36]],[[-94.4,36.5],[-94.45,35.4],[-94.5,33.6]],[[-94.6,37],[-94.6,36.5]],[[-94.6,39.1],[-94.6,37]],[[-102.05,40],[-95.3,40]],[[-102.05,41],[-102.05,37]],[[-102.05,37],[-94.6,37]],[[-103,37],[-103,36.5],[-100,36.5],[-100,34.6],[-99.2,34.2],[-98.1,34.1],[-97.1,33.7],[-96.5,33.8],[-94.5,33.6]],[[-94.5,33.6],[-94.04,33.55],[-94.04,33]],[[-94.04,33],[-94.04,32],[-93.8,31.1],[-93.55,30.2],[-93.7,29.7]],[[-106.6,32],[-103.05,32]]];
+var RIV=[[[-93.2,45],[-92.8,44.7],[-91.2,43.5],[-90.2,42.2],[-90.6,41.5],[-91.1,40.7],[-91.4,40],[-90.7,38.9],[-90.2,38.6],[-89.5,37.3],[-89.1,37],[-89.3,36.3],[-89.7,35.5],[-90.1,35.1],[-90.6,34.5],[-91,33.5],[-91.3,32.5],[-91.5,31.5],[-91.4,30.7],[-90.9,30.2],[-90.1,29.2]],[[-111.5,45.9],[-110,47.8],[-106,48],[-100.8,47.5],[-100.5,45],[-98.5,43],[-96.5,42.5],[-95.9,41.3],[-95.3,40],[-94.6,39.1],[-92.5,38.9],[-90.2,38.8]],[[-80.5,40.6],[-82.6,38.4],[-84.8,39.1],[-86.5,38],[-88,37.8],[-89.1,37]],[[-118,46.2],[-120,45.7],[-121.9,45.65],[-123.8,46.2]],[[-109,38.5],[-110.5,37.5],[-111.6,36.9],[-113.5,36.2],[-114.7,35.1],[-114.7,32.8]],[[-106.6,32],[-104.5,29.8],[-102.5,29.7],[-100.5,28.7],[-99.1,26.4],[-97.2,25.9]],[[-105,38.3],[-100,37.7],[-97.3,37.7],[-95.5,36],[-94.4,35.4],[-91.2,33.9]],[[-111,43.5],[-114,42.6],[-116.9,43.7],[-117,45.3]]];
+var MTN=[[[-111,48.5],[-112,46],[-110.5,43.5],[-106.5,40],[-106,37],[-105.5,35.5]],[[-122,48.5],[-122,46],[-122,44],[-121,41.5],[-120,38.5],[-118.5,36]],[[-76,43],[-77.5,41],[-79.5,39.5],[-81.5,37.5],[-83.5,35.5],[-84.5,34.2]]];
+var LKM=[[-87.8,42],[-87.5,41.7],[-86.8,41.8],[-86.3,42.4],[-86.2,43.7],[-86.5,44.7],[-85.5,45.3],[-85,45.7],[-86,45.9],[-87,45.7],[-87.6,45.1],[-87.9,44.5],[-87.5,43.5],[-87.8,42.5]];
+function trace(g,l){g.beginPath();l.forEach(function(p,i){var x=mx(p[0]),y=my(p[1]);i?g.lineTo(x,y):g.moveTo(x,y)})}
+function paintMap(g){g.fillStyle=css('--field');g.fillRect(0,0,W,H);g.fillStyle=css('--panel');g.fill(path);
+g.save();g.clip(path);g.lineCap='round';g.lineJoin='round';
+g.strokeStyle='#8a7a5a';g.globalAlpha=.14;g.lineWidth=16;MTN.forEach(function(l){trace(g,l);g.stroke()});
+g.strokeStyle=css('--mute');g.globalAlpha=.55;g.lineWidth=.7;BORD.forEach(function(l){trace(g,l);g.stroke()});
+g.strokeStyle='#3a8fc0';g.globalAlpha=.6;g.lineWidth=1.3;RIV.forEach(function(l){trace(g,l);g.stroke()});
+g.globalAlpha=1;g.fillStyle='#8fbbe0';trace(g,LKM);g.closePath();g.fill();g.restore();paintDetail(g);
+g.strokeStyle=css('--mute');g.lineWidth=1.4;g.stroke(path);
+g.font='7.5px Georgia';g.textAlign='left';
+USC.forEach(function(c){var x=mx(c[1]),y=my(c[2]);g.fillStyle=css('--ink');g.globalAlpha=.8;g.beginPath();g.arc(x,y,1.6,0,6.283);g.fill();g.fillText(c[0],x+3,y+2.5)});g.globalAlpha=1}
+var bgc=null,bgk='';
+function drawMap(){var k=css('--field')+css('--panel')+css('--mute')+css('--line');if(!bgc||bgk!==k){bgk=k;bgc=document.createElement('canvas');bgc.width=W*2;bgc.height=H*2;var g=bgc.getContext('2d');g.scale(2,2);paintMap(g)}ctx.drawImage(bgc,0,0,W,H)}
+var deciding=false,curWk=0,leaders=[],decSel=[];
+var marks=[];
+function mark(x,y,k,occ){marks.push({x:x,y:y,k:k,occ:occ,l:1800})}
+var POL=[['focus','Work focus',[['balanced','Balanced'],['food','Food'],['water','Water'],['fuel','Fuel'],['med','Medicine'],['defense','Defense']]],
+['ration','Rations',[['normal','Normal'],['strict','Strict (saves food, raises anger)'],['generous','Generous (calmer, uses more food)']]],
+['gate','Gate',[['open','Open (normal screening)'],['screened','Screened (strict screening)'],['closed','Closed (admit no one)']]],
+['noise','Noise',[['normal','Normal'],['silent','Silent (quieter, slower work)'],['hold','Hold fire (silent, shoot only at the walls, saves ammo)']]],
+['trade','Trading',[['auto','Barter and buy what we lack'],['barter','Barter only'],['none','No trading']]],
+['craft','Workshop',[['none','Nothing'],['melee','Makeshift weapons (spears, machetes)'],['bombs','Ordnance (pipe bombs and Molotovs, uses fuel)'],['guns','Gunsmithing (armory level 2 and month 6 or later)']]],
+['exp','Expedition',[['none','No expedition'],['scav','Scavenge for supplies'],['recruit','Recruit survivors nearby'],['hunt','Clear zombies near the camp'],['repair','Repair infrastructure and knocked-out sites nearby'],['gates','Work the floodgates at the nearest dam'],['refuel','Refuel backup generators at a nuclear plant in a blackout']]],
+['settle','Settlement',[['walls','Stay behind the walls (safe, slow rebuilding)'],['expand','Expand outside the walls (more room and food, some exposure)'],['reclaim','Reclaim a nearby town (supplies and credits, may disturb nests)']],'rb'],
+['dead','The dead',[['burn','Burn the dead (uses fuel, safest)'],['bury','Bury the dead (cheap, small risk)'],['leave','Leave them where they fall (free, risky)']],'rb'],
+['test','Newcomer testing',[['quarantine','Quarantine newcomers (safest, slow growth)'],['check','Quick bite check (some risk)'],['none','No testing (fast growth, risky)']],'rb'],
+['water','Water',[['boil','Boil all water (uses fuel)'],['river','Draw from rivers and wells (free, can carry the virus)']],'rb'],
+['pest','Pest control',[['none','None'],['traps','Traps and sealed stores against gnawers (10 credits a week)']],'an'],
+['nets','Bird netting',[['none','None'],['nets','Net the camp against carrion flocks (15 credits a week)']],'an'],
+['escort','Expedition escorts',[['none','None'],['escort','Armed escorts against rot hounds (uses ammo)']],'an'],
+['sea','Fishing (boat camps)',[['fish','Fish and eat the catch'],['cook','Cook the catch thoroughly (uses fuel)'],['nofish','Stop fishing (no food from the sea)']],'an'],
+['watch','Deck watch (boat camps)',[['none','None'],['watch','Armed watch against selkies (uses ammo)']],'an']];
+var CUP=[['walls','Walls','Cuts bites and scratches inside the camp by 25% per level, and residents fight off zombies more often','b'],['armory','Armory','Guards fire more often and hit 10% more per level','b'],['farm','Farms','Grows food every day','b'],['water','Water purifier','Makes clean water every day','b'],['clinic','Clinic','Makes antibiotics and treats the sick faster','b'],['gen','Generator','Uses fuel 20% more efficiently per level','b'],
+['tough','Toughness','Every resident is 15% less likely per level to catch the virus from bites, scratches and blood','t'],['spd','Speed','Every resident runs 8% faster per level','t'],['stl','Stealth','Zombies lose track of residents 12% more often per level','t'],['aim','Aim','Every armed resident hits 8% more often per level','t'],['scv','Scavenging','Work pay and expedition hauls go up 15% per level','t'],['end','Endurance','Hunger builds 12% more slowly per level for every resident','t']];
+function U(a){return a&&a.cp&&a.cp.ld?a.cp.ld.up:null}
+var RMAP={strict:.6,normal:1,generous:1.4},HMAP={strict:.75,normal:1,generous:1.3},FOCJ={food:'farm',water:'water',fuel:'fuel',med:'clinic',defense:'guard'};
+function upCost(l){return 300*(l+1)}
+function crs(c){return c&&c.ld?RMAP[c.ld.pol.ration]:rs}
+function crh(c){return c&&c.ld?HMAP[c.ld.pol.ration]:rs}
+function camRes(c){return agents.filter(function(a){return a.cp===c&&(a.t==='h'||a.t==='a')})}
+function zNear(c,r){var n=0;for(var i=0;i<agents.length;i++){var z=agents[i];if(z.t!=='z'||z.dorm)continue;var dx=z.x-c.x,dy=z.y-c.y;if(dx*dx+dy*dy<r*r)n++}return n}
+function lsay(L,m){log(campName(L.camp)+': '+m)}
+function pl(n,w){return n+' '+w+(n===1?'':'s')}
+function mkCamp(x,y,s){var f=+$('cF').value*s,w=+$('wS').value*s,u=+$('cL').value*s,ab=+$('aS').value*s;return{id:++CID,col:1,x:x,y:y,r:20,food:f,f0:Math.max(1,f),pop:0,cap:+$('cP').value,g:0,dry:0,nz:0,loud:0,jb:{scav:0,guard:0,farm:0,water:0,fuel:0,clinic:0},fu:u,fu0:Math.max(1,u),w:w,w0:Math.max(1,w),ab:ab,ab0:Math.max(1,ab),am:Math.round(250*s),am0:Math.max(1,Math.round(250*s)),fire:-1e9}}
+function addRes(c,n,armed){var k=0;for(var i=0;i<n;i++){if(c.pop>=c.cap)break;var p=cpos(c),s=mk(Math.random()<armed?'a':'h',p[0],p[1]);s.ox=s.x;s.oy=s.y;s.cp=c;c.pop++;agents.push(s);k++}return k}
+function expedition(c){var L=c.ld,e=L.pol.exp,res=camRes(c);if(e==='none'||e==='repair'||!res.length)return;if(e==='gates'||e==='refuel'){hazExp(c,L,e,res);return}if(SH.dog){var esc=L.pol.escort==='escort'&&c.am>=5;if(esc)c.am-=5;if(Math.random()<(esc?.01:.04)){var v2=res[Math.random()*res.length|0];infect(v2,'bite');AN.inf++;AN.by.dog=(AN.by.dog||0)+1;lsay(L,'rot hounds run down the expedition'+(esc?' despite the escort':'')+'. One of them is bitten.')}}
+if(e==='scav'){if(Math.random()<.06){var v=res[Math.random()*res.length|0];if(Math.random()<.5){infect(v,'bite');lsay(L,'a scavenger comes back bitten.')}else{die(v,'fight');lsay(L,'a scavenger is killed on the road.')}return}
+ var bx=rp(c.x,c.y,90);if(Math.random()<+$('fS').value/100*.6*(1+.15*L.up.scv)){if(Math.random()<.6)cstash(c,bx);else cbunker(c,bx);return}
+ var sm=(1+.15*L.up.scv)*(.75+.25*IF.gps/100),g=Math.round(jw*1.5*sm);c.food=Math.min(c.f0,c.food+c.f0*.04*sm);c.fu=Math.min(c.fu0,c.fu+c.fu0*.03*sm*fuelY()*(c.rgR?.5:1));c.am=Math.min(c.am0,c.am+c.am0*.1*sm);L.cash+=g;lsay(L,'scavengers bring back some food, fuel, ammunition and '+g+' credits.')}
+else if(e==='recruit'){if(L.pol.gate==='closed'){lsay(L,'recruiters stay home because the gate is closed.');return}var got=[];agents.forEach(function(a){if(got.length>=3||c.pop>=c.cap||a.cp||(a.t!=='h'&&a.t!=='a'))return;var dx=a.x-c.x,dy=a.y-c.y;if(dx*dx+dy*dy<200*200){a.cp=c;c.pop++;var p=cpos(c);a.x=a.ox=p[0];a.y=a.oy=p[1];got.push(a)}});
+ if(got.length&&Math.random()<(L.pol.gate==='screened'?.03:.12)){infect(got[0],'bite');lsay(L,'recruiters bring in '+pl(got.length,'survivor')+'. One of them is hiding a bite.')}else lsay(L,got.length?'recruiters bring in '+pl(got.length,'survivor')+'.':'recruiters find no one nearby.')}
+else if(e==='hunt'){if(c.am<15){lsay(L,'hunters stay home. There isn\'t enough ammunition.');return}var arm=res.filter(function(a){return a.t==='a'}).length+1,k=0;agents.forEach(function(z){if(z.t!=='z'||z.dorm||k>=arm*2)return;var dx=z.x-c.x,dy=z.y-c.y;if(dx*dx+dy*dy<140*140&&Math.random()<.6*tf(z)){z.t='dead';z.why='shot';kills++;k++}});c.am=Math.max(0,c.am-k*1.5-3);c.fire=frame;
+ noise(c.x,c.y,hr*2);c.nz=Math.min(100,c.nz+15);if(k&&Math.random()<.1){infect(res[Math.random()*res.length|0],'bite');lsay(L,'hunters clear '+pl(k,'zombie')+', but one comes back bitten.')}else lsay(L,k?'hunters clear '+pl(k,'zombie')+' near the camp.':'hunters find no zombies nearby.')}}
+function cstash(c,p){var L=c.ld,r=Math.random();mark(p[0],p[1],'stash');
+if(r<.35){c.food=Math.min(c.f0,c.food+c.f0*.15);lsay(L,'scavengers find a food stash.')}
+else if(r<.6){var g=Math.round(jw*6);L.cash+=g;lsay(L,'scavengers find a supply stash worth '+g+' credits.')}
+else if(r<.8){c.ab=Math.min(c.ab0,c.ab+8);lsay(L,'scavengers find a medical stash with 8 doses of antibiotics.')}
+else{var hs2=camRes(c).filter(function(a){return a.t==='h'}),n=Math.min(3,hs2.length);for(var i=0;i<n;i++)hs2[i].t='a';var ga=Math.round(Math.min(c.am0-c.am,c.am0*.3));c.am+=ga;lsay(L,'scavengers find a weapon cache, arm '+pl(n,'resident')+' and bring back '+ga+' rounds of ammunition.')}}
+function cbunker(c,p){var L=c.ld,occ=Math.random()<(+$('bO').value/100);mark(p[0],p[1],'bunker',occ);
+if(!occ){var g=Math.round(jw*10);L.cash+=g;c.food=Math.min(c.f0,c.food+c.f0*.2);c.w=Math.min(c.w0,c.w+c.w0*.2);c.am=Math.min(c.am0,c.am+c.am0*.15);lsay(L,'scavengers find an empty bunker with sealed supplies, ammunition and '+g+' credits.');return}
+var n=2+Math.floor(Math.random()*5),r=Math.random();
+if(r<.55){var j=addRes(c,n,.3);lsay(L,'scavengers find an occupied bunker. '+pl(j,'survivor')+' join the camp'+(j<n?' and the rest stay behind because the camp is full':'')+'.')}
+else if(r<.8){var g5=Math.round(jw*4);L.cash+=g5;lsay(L,'scavengers find an occupied bunker. The '+n+' people inside trade '+g5+' credits of supplies.')}
+else{L.cash=Math.floor(L.cash/2);noise(p[0],p[1],hr);var res=camRes(c),lost=Math.min(res.length,1+(Math.random()*2|0));for(var i=0;i<lost;i++)die(res[i],'fight');lsay(L,'scavengers find a hostile bunker. The people inside open fire, killing '+lost+' and taking half the camp\'s credits.')}}
+function lstatus(L){var c=L.camp;if(L.fallen)return 'Camp fell in week '+L.fallen+'.';if(L.merged)return 'Joined '+L.merged+'\'s colony, which now gives the orders.';var res=camRes(c),ar=res.filter(function(a){return a.t==='a'}).length,sk=res.filter(function(a){return a.sk}).length;
+return c.pop+'/'+c.cap+' residents ('+ar+' armed'+(sk?', '+sk+' sick':'')+(c.pg?', '+c.pg+' pregnant':'')+(c.bb?', '+pl(c.bb,'infant'):'')+'). Food '+Math.round(c.food/c.f0*100)+'%, water '+Math.round(c.w/c.w0*100)+'%, fuel '+Math.round(c.fu/c.fu0*100)+'%, antibiotics '+Math.round(c.ab)+', ammunition '+Math.round(c.am)+' rounds.'+((c.wp||c.ord)?' Workshop stock: '+Math.round(c.wp||0)+' makeshift weapons, '+pl(c.ord||0,'bomb')+'.':'')+(c.boat?' Anchored on boats off '+c.port+': walkers can\'t reach it, but the boats burn fuel and storms hit hard.':'')+' Noise '+Math.round(c.nz)+'/100. Zombies nearby: '+(function(n){return n+(n>=6?' (under attack)':'')})(zNear(c,120))+(RB.on?'. Rebuilt: '+Math.round(c.rb||0)+'%':'')+'. Credits: '+Math.round(L.cash)+'. Weather: '+wxDesc(c.x,c.y)+'.'}
+var SELCSS='font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);max-width:100%';
+var CORD=['walls','farm','water','armory','clinic','gen','tough','end','aim','scv','stl','spd'];
+function council(c){var L=c.ld,p=L.pol,zn=zNear(c,120),fr=c.food/c.f0,fu=c.fu/c.fu0;
+var low=[['food',fr],['water',c.w/c.w0],['fuel',fu],['med',c.ab/c.ab0]].sort(function(a,b){return a[1]-b[1]})[0];
+p.focus=zn>=6?'defense':(low[1]<.6?low[0]:'balanced');p.ration=fr<.3?'strict':(fr>.8?'generous':'normal');p.gate=c.pop>=c.cap?'closed':'screened';p.noise=(c.am<c.am0*.2&&zn<6)?'hold':zn>=4?'silent':'normal';
+var site=plants.filter(function(q){return !q.melt&&q.m<45}).concat(dams.filter(function(q){return !q.fail&&q.i<45})).some(function(q){var dx=q.x-c.x,dy=q.y-c.y;return dx*dx+dy*dy<260*260});
+p.trade='auto';if((zn>=6||lowFrac(c)<.35)&&(c.col||1)<4){var nbc=camps.filter(function(o){return o!==c&&!o.ld&&o.pop>0&&(o.col||1)+(c.col||1)<=4&&miles(c,o)<=100})[0];if(nbc)colonyPropose(L,nbc)}
+var hzN=hazNeed(c);p.exp=zn>=12?'none':(zn>=4&&c.am>=40)?'hunt':hzN==='refuel'?'refuel':(fr<.4||fu<.4||c.am<c.am0*.3)?'scav':hzN?hzN:site?'repair':(c.pop<c.cap*.6?'recruit':'scav');
+for(var t=0;t<3;t++){var best=null;CORD.forEach(function(k){if(L.up[k]<3&&(!best||L.up[k]<L.up[best]))best=k});if(!best)break;var cost=upCost(L.up[best]);if(L.cash<cost)break;L.cash-=cost;L.up[best]++;lsay(L,'the camp council upgrades '+CUP.filter(function(q){return q[0]===best})[0][1].toLowerCase()+' to level '+L.up[best]+'.')}}
+var pcards=[],wcards=[];
+function campCard(L){var card=document.createElement('div');card.style.cssText='padding:8px 0 10px;border-top:1px solid var(--line);font-size:14px';
+var nm=document.createElement('strong');nm.style.fontSize='16px';card.appendChild(nm);
+var st=document.createElement('div');st.style.cssText='color:var(--mute);margin:2px 0 8px';card.appendChild(st);
+var ctl=document.createElement('div');card.appendChild(ctl);var sels=[],btns=[];
+var aw=document.createElement('label');aw.style.cssText='display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:14px';var ac=document.createElement('input');ac.type='checkbox';ac.checked=L.auto;ac.onchange=function(){L.auto=ac.checked;lsay(L,ac.checked?'the camp council takes over day-to-day orders.':L.name+' takes over the orders.');refreshAll()};aw.appendChild(ac);aw.appendChild(document.createTextNode('Auto-manage: let the camp council set orders and buy upgrades'));ctl.appendChild(aw);
+var g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 10px';
+var rbw=document.createElement('div');rbw.style.cssText='margin-top:8px;padding:8px 10px;border:1px solid #4f9a36;border-radius:4px';var rbh=document.createElement('div');rbh.style.cssText='font-size:13px;color:#4f9a36;font-weight:bold;margin-bottom:4px';rbh.textContent='Rebuilding orders (rebuild phase only)';rbw.appendChild(rbh);var g2=document.createElement('div');g2.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 10px';rbw.appendChild(g2);var anw=document.createElement('div');anw.style.cssText='margin-top:8px;padding:8px 10px;border:1px solid #8b5a2b;border-radius:4px';var anh=document.createElement('div');anh.style.cssText='font-size:13px;color:#8b5a2b;font-weight:bold;margin-bottom:4px';anh.textContent='Animal defenses (after the virus jumps to animals)';anw.appendChild(anh);var g3=document.createElement('div');g3.style.cssText=g2.style.cssText;anw.appendChild(g3);
+POL.forEach(function(P){var w=document.createElement('div'),t=document.createElement('div');t.style.cssText='font-size:13px;color:var(--mute)';t.textContent=P[1];var s=document.createElement('select');s.style.cssText=SELCSS+';width:100%';s.setAttribute('aria-label',P[1]+' for '+L.name+'\'s camp');P[2].forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];s.appendChild(op)});s.value=L.pol[P[0]];
+s.onchange=function(){L.pol[P[0]]=s.value;if(L.auto){L.auto=false;lsay(L,'auto-manage is off because '+L.name+' changed an order.')}lsay(L,P[1].toLowerCase()+' set to '+s.options[s.selectedIndex].text+'.');refreshAll()};w.appendChild(t);w.appendChild(s);(P[3]==='an'?g3:P[3]?g2:g).appendChild(w);sels.push([P[0],s])});
+ctl.appendChild(g);ctl.appendChild(rbw);ctl.appendChild(anw);
+[['b','Buildings'],['t','Resident training']].forEach(function(G){var row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px';var t=document.createElement('span');t.style.cssText='color:var(--mute);min-width:128px';t.textContent=G[1]+':';row.appendChild(t);ctl.appendChild(row);
+CUP.filter(function(k){return k[3]===G[0]}).forEach(function(k){var b=document.createElement('button');b.className='alt';b.style.cssText='padding:3px 9px;font-size:13px';b.title=k[2];
+b.onclick=function(){var lv=L.up[k[0]],cost=upCost(lv);if(lv<3&&L.cash>=cost){L.cash-=cost;L.up[k[0]]++;lsay(L,k[1].toLowerCase()+' upgraded to level '+L.up[k[0]]+'.');refreshAll()}};btns.push([k,b]);row.appendChild(b)})});
+var cd=document.createElement('div');cd.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px';ctl.appendChild(cd);var csig=null;
+function colUI(){var c=L.camp,cands=camps.filter(function(o){return o!==c&&o.pop>0&&miles(c,o)<=100&&(c.col||1)+(o.col||1)<=4});var sig=cands.map(function(o){return o.id+(o.ld&&o.ld.prop===c?'p':'')+(o.ld?o.ld.name:'')}).join(',')+'|'+(L.prop?L.prop.id:'')+'|'+(c.col||1);if(sig===csig)return;csig=sig;cd.innerHTML='';
+var t=document.createElement('span');t.style.cssText='color:var(--mute);min-width:128px';t.textContent='Colony:';cd.appendChild(t);
+if(!cands.length){var e=document.createElement('span');e.style.cssText='color:var(--mute);font-size:13px';e.textContent=(c.col||1)>=4?'This colony is at its limit of 4 camps.':'No camps within 100 miles to join with.';cd.appendChild(e);return}
+cands.forEach(function(o){var b=document.createElement('button');b.className='alt';b.style.cssText='padding:3px 9px;font-size:13px';var acc=o.ld&&o.ld.prop===c,pend=L.prop===o;b.textContent=(acc?'Accept colony with ':pend?'Waiting on ':'Form a colony with ')+campName(o)+' ('+miles(c,o)+' miles)';b.disabled=pend;b.title='A colony pools people, supplies and defenses, but is louder, uses more supplies per person and is more aggressive.';b.onclick=function(){colonyPropose(L,o);refreshAll()};cd.appendChild(b)})}
+function refresh(){nm.textContent=(L.merged?L.name+'\'s camp':campName(L.camp))+(L.auto&&!L.fallen&&!L.merged?' (auto-managed)':'');if(ac.checked!==L.auto)ac.checked=L.auto;var s2=lstatus(L);if(st.textContent!==s2)st.textContent=s2;ctl.style.display=(L.fallen||L.merged)?'none':'';rbw.style.display=RB.on?'':'none';anw.style.display=Object.keys(SH).length?'':'none';colUI();
+sels.forEach(function(x){if(document.activeElement!==x[1]&&x[1].value!==L.pol[x[0]])x[1].value=L.pol[x[0]]});
+btns.forEach(function(x){var k=x[0],lv=L.up[k[0]],cost=upCost(lv),t=k[1]+' '+lv+'/3'+(lv<3?' ('+cost+')':''),d=lv>=3||L.cash<cost;if(x[1].textContent!==t)x[1].textContent=t;if(x[1].disabled!==d)x[1].disabled=d})}
+refresh();return{el:card,refresh:refresh,sels:sels}}
+function refreshAll(){pcards.concat(wcards).forEach(function(c){c.refresh()})}
+function openWeek(){if(!leaders.some(function(L){return !L.fallen}))return false;
+deciding=true;decSel=[];wcards=[];var box=$('dec');box.innerHTML='';box.style.display='block';
+var h=document.createElement('h2');h.style.margin='0 0 4px';h.textContent='Week '+(curWk+1)+' of '+$('gW').value+': orders for each camp';box.appendChild(h);
+var gd=document.createElement('p');gd.style.cssText='margin:0 0 10px;color:var(--mute);font-size:14px';gd.textContent='Review each camp before the week starts. Credits come from residents\' work and expeditions, and buy upgrades. You can also change orders at any time in the camp control panel below the map.';box.appendChild(gd);
+leaders.forEach(function(L){var cc=campCard(L);wcards.push(cc);box.appendChild(cc.el);if(!L.fallen&&!L.merged)cc.sels.forEach(function(x){decSel.push([L,x[0],x[1]])})});
+var b=document.createElement('button');b.textContent='Start week '+(curWk+1);b.style.marginTop='12px';b.onclick=startWeek;box.appendChild(b);return true}
+function startWeek(){decSel.forEach(function(r){r[0].pol[r[1]]=r[2].value});wcards=[];deciding=false;$('dec').style.display='none';refreshAll();log('Week '+(curWk+1)+' begins.')}
+function checkFallen(){leaders.forEach(function(L){if(!L.fallen&&!L.merged&&L.camp.pop<=0){L.fallen=Math.max(1,curWk);L.camp.ld=null;log(L.name+'\'s camp has fallen.')}})}
+var names=[],reals=[],rsp=[];var locs=[],kits=[];for(var ni=0;ni<12;ni++){names.push('Player '+(ni+1));locs.push(-1);kits.push('none')}
+function profSel(i,type){var s=document.createElement('select');s.setAttribute('aria-label',(type==='loc'?'Camp location for ':'Starting bonus for ')+names[i]);s.style.cssText=SELCSS+';max-width:210px';
+var opts=type==='loc'?[['-1','Random location']].concat(USC.map(function(c,k){return[''+k,c[0]]})):[['none','Balanced start'],['armed','Armed group'],['cash','Extra credits (+300)'],['supplies','Extra supplies (+50%)'],['boat','Boat camp (anchored off the nearest port)']];
+opts.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];s.appendChild(op)});s.value=type==='loc'?''+locs[i]:kits[i];s.addEventListener('change',function(){if(type==='loc')locs[i]=+s.value;else kits[i]=s.value});return s}
+function rosterInputs(){var n=+$('nR').value,box=$('rn');box.innerHTML='';for(var i=0;i<n;i++){var e=document.createElement('input');e.type='text';e.maxLength=14;e.value=names[i];e.setAttribute('aria-label','Name for player '+(i+1));e.dataset.i=i;e.style.cssText=SELCSS;e.addEventListener('input',function(){var k=+this.dataset.i;names[k]=this.value.trim()||('Player '+(k+1));if(leaders[k])leaders[k].name=names[k]});var row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px';row.appendChild(e);row.appendChild(profSel(i,'loc'));row.appendChild(profSel(i,'kit'));box.appendChild(row)}}
+function rosterBuild(){var u=$('rl');u.innerHTML='';pcards=leaders.map(function(L){var cc=campCard(L);u.appendChild(cc.el);return cc})}
+function rosterList(){pcards.forEach(function(c){c.refresh()})}
+var JN={scav:'scavenge run',guard:'guard duty',farm:'farm plot',water:'water duty',fuel:'fuel gathering',clinic:'clinic aide'};
+var JD={scav:'Scavenge run: brings food and fuel, risk of wounds',guard:'Guard duty: helps defend the camp',farm:'Farm plot: grows food',water:'Water duty: adds clean water',fuel:'Fuel gathering: adds fuel',clinic:'Clinic aide: occasionally makes antibiotics'};
+function slots(c){return Math.max(1,Math.ceil(c.cap/12))}
+function shift(){return Math.max(60,36000/((+$('gW').value)*7)*.5)}
+function work(a){var c=a.cp;if(!c)return;
+if(a.job){if(frame<a.job.e)return;var t=a.job.t,pay=jw*(t==='scav'?1.5:1)*(U(a)?1+.15*U(a).scv:1);a.job=null;if(c.ld)c.ld.cash+=pay*.02;else a.cash=(a.cash||0)+pay;earned+=pay;a.nw=frame+shift()*.5;
+if(t==='farm')c.food=Math.min(c.f0,c.food+8*grow(c));else if(t==='water')c.w=Math.min(c.w0,c.w+10);else if(t==='fuel')c.fu=Math.min(c.fu0,c.fu+6*fuelY());else if(t==='clinic'){if(Math.random()<.2)c.ab=Math.min(c.ab0,c.ab+1)}else if(t==='scav'){c.food=Math.min(c.f0,c.food+12);c.fu=Math.min(c.fu0,c.fu+3*fuelY());if(Math.random()<.08)sicken(a,'wound')}
+if(a===fa)dec('Finishes a shift ('+JN[t]+') and is paid '+Math.round(pay)+' credits.');return}
+if(a.baby||(a.preg&&a.preg-gameDays()<60))return;if(frame<(a.nw||0)||((a.cash||0)>=40&&!a.wk&&!c.ld))return;
+var o=[['farm',1-c.food/c.f0],['water',1-c.w/c.w0],['fuel',1-c.fu/c.fu0],['clinic',(1-c.ab/c.ab0)*.7],['scav',(1-c.food/c.f0)*.8],['guard',.3]];if(c.ld){var fj=FOCJ[c.ld.pol.focus];o.forEach(function(x){if(x[0]===fj)x[1]+=2;if(c.ld.pol.focus==='food'&&x[0]==='scav')x[1]+=1})}o=o.filter(function(x){return c.jb[x[0]]<slots(c)}).sort(function(p,q){return q[1]-p[1]});
+if(!o.length)return;var t2=o[0][0];c.jb[t2]++;a.job={t:t2,e:frame+shift()*(c.ld&&c.ld.pol.noise!=='normal'?1.4:1)};if(a===fa)dec('Takes a job: '+JN[t2]+'.')}
+function buy(a){var c=a.cp,m=+$('sP').value/100,k=a.cash||0;if(!c||c.ld)return;
+if((a.hun||0)>.35&&k>=4*m){a.cash=k-4*m;spent+=4*m;a.hun=Math.max(0,a.hun-.35);if(a===fa)dec('Buys a meal at the camp market.');return}
+var o=[['food',c.food/c.f0,6,30],['w',c.w/c.w0,5,40],['fu',c.fu/c.fu0,5,25],['ab',c.ab/c.ab0,25,2]].sort(function(p,q){return p[1]-q[1]}),b=o[0],cost=b[2]*m;
+if(b[1]<.6&&k>=cost&&frame%20===0){a.cash=k-cost;spent+=cost;var mx={food:c.f0,w:c.w0,fu:c.fu0,ab:c.ab0}[b[0]];c[b[0]]=Math.min(mx,c[b[0]]+b[3]);if(a===fa)dec('Spends '+Math.round(cost)+' credits on camp supplies.')}}
+function jobsBoard(){var f={},wk=0,ns=0,html='';for(var k in JD)f[k]=0;camps.forEach(function(c){ns+=slots(c);for(var k in JD)f[k]+=c.jb?c.jb[k]:0});
+for(var k in JD){wk+=f[k];html+='<li>'+JD[k]+' ('+f[k]+' of '+ns+' slots filled, pays '+Math.round(jw*(k==='scav'?1.5:1))+' credits)</li>'}
+$('jbl').innerHTML=camps.length?html:'<li>No camps, so no jobs.</li>';
+$('jobline').textContent=camps.length?'Jobs: '+wk+' accounts on shift. Credits earned '+fmt(earned)+', spent '+fmt(spent)+'.':''}
+function leave(a,msg){a.cp.pop--;a.cp=null;a.job=null;a.nj=frame+900;if(a===fa)dec(msg)}
+function seek(a,hs){
+if(a.cp){work(a);buy(a);wander(a,hs*.3);a.hun=Math.max(0,(a.hun||0)+(.7-crh(a.cp))*.004);if(a.hun>.9)leave(a,'Rations too thin. Leaves the camp.');return}
+if((a.hun||0)>.3&&frame>(a.nj||0)){var c=nearCamp(a,280);if(c){move(a,c.x,c.y,hs*.9,false);var dx=c.x-a.x,dy=c.y-a.y;if(dx*dx+dy*dy<(c.boat?Math.pow(c.r+45,2):c.r*c.r*.6)){a.cp=c;c.pop++;if(c.boat){var bp=cpos(c);a.x=a.ox=bp[0];a.y=a.oy=bp[1]}if(a===fa)dec('Reaches a camp and is let in.')}return}if(a===fa)dec('Hungry, but no open camp nearby.')}
+a.hun=Math.max(0,(a.hun||0)-.00035);wander(a,hs*.5)}
+function infSeek(a){if(a.cp){wander(a,.3);return}
+if(!a.rej){var c=nearCamp(a,260);if(c){move(a,c.x,c.y,.8,false);var dx=c.x-a.x,dy=c.y-a.y;if(dx*dx+dy*dy<(c.boat?Math.pow(c.r+45,2):c.r*c.r*.6)){if(Math.random()*100<(c.ld&&c.ld.pol.gate==='screened'?97:+$('cS').value)){a.rej=1;refused++;if(a===fa)dec('Turned away at the camp gate. Screening caught the infection.')}else{a.cp=c;c.pop++;if(c.boat){var bp2=cpos(c);a.x=a.ox=bp2[0];a.y=a.oy=bp2[1]}if(a===fa)dec('Slips into a camp unnoticed.')}}return}}
+wander(a,.4)}
+function evolve(){if(Math.random()>=er*(MU.hot?3:1))return;var t=['inf','inc','sp','dc'][Math.random()*4|0],f=Math.random()<.5?.85:1.15,L={inf:[.4,2.5],inc:[.4,2],sp:[.6,1.6],dc:[.4,2]}[t],nv=Math.min(L[1],Math.max(L[0],V[t]*f));if(nv===V[t])return;V[t]=nv;V.gen++;log('Virus strain '+V.gen+': '+({inf:'infectivity',inc:'incubation time',sp:'zombie speed',dc:'rate of decay'})[t]+(f>1?' up':' down')+' 15%.')}
+function campTick(){evolve();infraTick();var gs=$('cG').checked,rate=.005*rs;
+camps.forEach(function(c){c.g=0;c.bb=0;c.pg=0;c.jb={scav:0,guard:0,farm:0,water:0,fuel:0,clinic:0}});
+agents.forEach(function(a){if(a.cp&&a.baby)a.cp.bb++;if(a.cp&&a.preg)a.cp.pg++;if(a.cp&&a.job)a.cp.jb[a.job.t]++;if(a.cp&&(a.t==='a'||(a.job&&a.job.t==='guard')))a.cp.g++});
+var wfE=Math.max(1,Math.floor(TOTAL/(+$('gW').value)/5));
+camps.forEach(function(c){var U=c.ld?c.ld.up:null,cr=.005*crs(c)*(1+.08*((c.col||1)-1)),ge=U?1-.2*U.gen:1;c.food=Math.max(0,Math.min(c.f0,c.food-(c.pop-c.bb*.5+c.pg*.25)*cr+(U?U.farm*.06*grow(c):0)));c.w=Math.max(0,Math.min(c.w0,c.w-(c.pop-c.bb*.3+c.pg*.3)*cr*2+(U?U.water*.12:0)));if(c.wt===undefined||frame%30===0)c.wt=tempAt(c.x,c.y);c.fu=Math.max(0,c.fu*(1-fdr*ge)-c.pop*cr*.6*ge*(1+Math.max(0,10-c.wt)/15));
+if(U&&U.clinic&&Math.random()<.002*U.clinic)c.ab=Math.min(c.ab0,c.ab+1);if(c.pop>0)c.am=Math.min(c.am0,c.am+.005+(U?.025*U.armory:0));if(c.boat&&c.pop>0)boatTick(c);if(!(U&&U.gen)&&(IF.cold<100||c.rgS))c.food=Math.max(0,c.food-c.f0*.00002*(c.rgS?1:(1-IF.cold/100)));if(c.rgW&&!(U&&U.water))c.w=Math.max(0,c.w-c.w0*.00005);if(frame%30===0&&c.pop>0){var sn=zNear(c,c.r+108);if(c.ord>=1&&sn>=6&&frame-(c.ot||-1e9)>120)throwBomb(c);c.push=(c.am<1||sn>=18+6*(U?U.walls:0)||c.nz>75)?1:0;if(c.ld){if(sn>=8&&!c.push&&!c.sgl){c.sgl=1;lsay(c.ld,'zombies are gathering just outside gun range. '+sn+' are circling the camp.')}else if(c.push&&sn>=8&&c.sgl!==2){c.sgl=2;lsay(c.ld,c.am<1?'the guns are empty, and the zombies outside rush the walls.':'the crowd outside is big enough now. Zombies rush the walls.')}else if(sn<4)c.sgl=0}if(c.am<1&&!c.noam){c.noam=1;if(c.ld)lsay(c.ld,'is out of ammunition. Guards fall back to blades and clubs.')}if(c.am>c.am0*.15)c.noam=0}if(c.pop>0&&c.pop<c.cap&&c.food>c.f0*.5&&Math.random()<c.pop*.00004*(c.ld&&c.ld.pol.gate==='closed'?.5:1))addRes(c,1,.1);if(frame%wfE===0){if(c.ld){if(c.ld.auto)council(c);expedition(c)}tradeTick(c);if(!c.ld&&c.pop>0&&c.am<c.am0*.5)c.am+=c.am0*.08;if(!c.ld&&c.pop>0&&(c.col||1)<4&&(zNear(c,120)>=6||lowFrac(c)<.35)&&Math.random()<.3){var nb=camps.filter(function(o){return o!==c&&!o.ld&&o.pop>0&&(o.col||1)+(c.col||1)<=4&&miles(c,o)<=100})[0];if(nb)pendCol.push([c,nb])}}if(c.fu<1)c.fu=0;if(c.fu<=0&&!c.nofu&&c.fu0>1){c.nofu=1;log('A camp ran out of fuel. Generators go dark.')}
+var wk=c.jb?c.jb.scav+c.jb.guard+c.jb.farm+c.jb.water+c.jb.fuel+c.jb.clinic:0;var tg=(c.pop/c.cap*30+(c.bb||0)*3+(c.fu>0&&c.fu0>1?15:0)+wk*2)*(1-ndsc*.6)*(c.ld&&c.ld.pol.noise!=='normal'?.4:1)*(1+.25*((c.col||1)-1));c.nz=Math.max(0,Math.min(100,c.nz+(tg-c.nz)*.05));if(c.nz>35&&frame%60===0)noise(c.x,c.y,hr*c.nz/100*1.6);if(c.nz>60&&!c.loud){c.loud=1;log('A camp is getting loud. Zombies are drawn to it.')}if(c.nz<30)c.loud=0;
+if(c.food<=0&&!c.dry&&c.pop>0){c.dry=1;log('A camp ran out of food. Residents scatter.');agents.forEach(function(a){if(a.cp===c)leave(a,'Food ran out. Leaves the camp.')})}
+if(gs&&c.g&&frame%15===0){var arm=c.ld?c.ld.up.armory:0;for(var n=0;n<Math.min(c.g,4+arm*2)&&c.am>=1;n++){var hf=c.ld&&c.ld.pol.noise==='hold',zz=null,bd=hf?Math.pow(c.r+6,2):6400;for(var i=0;i<agents.length;i++){var z=agents[i];if(z.t!=='z')continue;var dx=z.x-c.x,dy=z.y-c.y,d=dx*dx+dy*dy;if(z.dorm&&d>900)continue;if(d<bd){bd=d;zz=z}}
+if(zz){c.am--;c.fire=frame;c.nz=Math.min(100,c.nz+20);shots.push({x1:c.x,y1:c.y,x2:zz.x,y2:zz.y,l:6});if(Math.random()<(.5+arm*.1)*tf(zz)*((clouds.length&&inCloud(zz.x,zz.y))?.35:1)){zz.t='dead';zz.why='shot';kills++;if(zz.sp==='bloat')splash(zz)}}}}})}
+function drawCamps(){animalsAtCamps();camps.forEach(function(c){if(c.rb){ctx.strokeStyle='#4f9a36';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(c.x,c.y,c.r+7,-1.571,-1.571+6.283*c.rb/100);ctx.stroke();ctx.lineWidth=1}ctx.globalAlpha=.1;ctx.fillStyle=css('--ink');ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,6.283);ctx.fill();ctx.globalAlpha=1;
+if((c.col||1)>1){ctx.strokeStyle=c.ld?'#d4a017':'#4f9a36';ctx.lineWidth=1;ctx.beginPath();ctx.arc(c.x,c.y,c.r+4,0,6.283);ctx.stroke()}ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,6.283);ctx.strokeStyle=c.ld?'#d4a017':c.boat?'#3a8fc0':(c.food>0?'#4f9a36':css('--zomb'));ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1;
+ctx.fillStyle=css('--ink');if(c.boat){ctx.fillStyle='#3a6f9a';ctx.beginPath();ctx.moveTo(c.x-6,c.y);ctx.lineTo(c.x+6,c.y);ctx.lineTo(c.x+4,c.y+4);ctx.lineTo(c.x-4,c.y+4);ctx.closePath();ctx.fill();ctx.strokeStyle='#3a6f9a';ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x,c.y-7);ctx.stroke();ctx.beginPath();ctx.moveTo(c.x+1,c.y-7);ctx.lineTo(c.x+5,c.y-1);ctx.lineTo(c.x+1,c.y-1);ctx.closePath();ctx.fill();ctx.fillStyle=css('--ink')}else ctx.fillRect(c.x-2,c.y-2,4,4);ctx.font='10px Georgia';ctx.textAlign='center';ctx.font=c.ld?'bold 10px Georgia':'9px Georgia';ctx.fillText((c.ld?c.ld.name+((c.col||1)>1?'\'s colony ':' '):(c.boat?'Boats ':(c.col||1)>1?'Colony ':''))+c.pop+'/'+c.cap,c.x,c.y-c.r-6);
+ctx.fillRect(c.x-9,c.y+c.r+3,18*c.food/c.f0,2);ctx.fillStyle='#3a8fc0';ctx.fillRect(c.x-9,c.y+c.r+6,18*c.w/c.w0,2);ctx.fillStyle='#c98a1a';ctx.fillRect(c.x-9,c.y+c.r+9,18*c.fu/c.fu0,2);ctx.fillStyle=css('--zomb');ctx.fillRect(c.x-9,c.y+c.r+12,18*c.nz/100,2);ctx.fillStyle=css('--ink');})}
+function campStat(){if(frame%15===0){jobsBoard();rosterList();infraList()}var ag=0,an=0;agents.forEach(function(a){if(a.t==='h'||a.t==='a'){ag+=a.ag||0;an++}});$('aggline').textContent='Human aggression: '+(an?Math.round(ag/an*100):0)+'% average. Fights over supplies: '+fights+', deaths from fights: '+fmt(dF*per)+'. Accounts retired at the 200-interaction cap: '+retired+'.';var sk=0;agents.forEach(function(a){if(a.sk&&(a.t==='h'||a.t==='a'))sk++});var cw=0,cw0=0,ca=0,ca0=0;camps.forEach(function(c){cw+=c.w;cw0+=c.w0;ca+=c.ab;ca0+=c.ab0});$('deathline').textContent='Disease deaths: '+fmt(dW*per)+' from dirty water, '+fmt(dK*per)+' from untreated wounds, '+fmt(dO*per)+' from other infections, '+fmt(dS*per)+' from starvation. Sick now: '+fmt(sk*per)+(camps.length?'. Camp clean water '+Math.round(cw/cw0*100)+'% left, antibiotics '+Math.round(ca/ca0*100)+'% left.':'.');var mx=-1;agents.forEach(function(a){if(a.t==='z'&&a.hz&&a.hz.n>mx)mx=a.hz.n});var spc={bloat:0,glow:0,husk:0,char:0,dog:0},frc=0;agents.forEach(function(a){if(a.t==='z'){if(a.sp)spc[a.sp]++;if(a.frz)frc++}});var spt=Object.keys(spc).filter(function(k){return spc[k]}).map(function(k){return spc[k]+' '+SPZ[k].n}).concat(frc?[frc+' frozen']:[]);
+$('hordeline').textContent=mx>=0?'Largest horde: about '+fmt((mx+1)*per)+' zombies.':'';$('hordeline').textContent+=' Virus strain '+V.gen+': infectivity x'+V.inf.toFixed(2)+', incubation x'+V.inc.toFixed(2)+', zombie speed x'+V.sp.toFixed(2)+', decay x'+V.dc.toFixed(2)+'. Zombies rotted away: '+fmt(rotted*per)+'.';if(spt.length)$('hordeline').textContent+=' Special zombies: '+spt.join(', ')+'.';var mc={runner:0,brute:0,screamer:0};agents.forEach(function(a){if(a.t==='z'&&a.mut)mc[a.mut]++});if(MAT.n||MAT.saved||MAT.lost){var mv={};MAT.live.forEach(function(a){var k=MATN[a.sp||'base'].n;mv[k]=(mv[k]||0)+1});$('hordeline').textContent+=' Matriarchs: '+MAT.live.length+' alive'+(Object.keys(mv).length?' ('+Object.keys(mv).map(function(k){return mv[k]+' '+k}).join(', ')+')':'')+', '+MAT.k+' killed. Infected mothers in camps: '+pl(MAT.saved,'baby')+' saved by early delivery, '+MAT.lost+' lost.'}if(BOMB.n||GUNS.n)$('hordeline').textContent+=' Workshops: '+pl(BOMB.n,'bomb')+' thrown ('+pl(BOMB.k,'zombie')+' killed), '+pl(GUNS.n,'homemade rifle')+' made.';var hc={};agents.forEach(function(a){if(a.t==='z'&&a.sp&&a.mut&&HYB[a.sp+'_'+a.mut]){var hk=a.sp+'_'+a.mut;hc[hk]=(hc[hk]||0)+1}});if(Object.keys(hc).length)$('hordeline').textContent+=' Hybrids on the map: '+Object.keys(hc).map(function(k){return hc[k]+' '+(hc[k]===1?HYB[k].n:HYB[k].p)}).join(', ')+'.';$('hordeline').textContent+=Object.keys(SH).length?' Species jumps: '+Object.keys(SH).map(function(k){return SPEC[k].n+' (day '+Math.round(SH[k])+')'}).join(', ')+'. People infected by animals: '+AN.inf+'.':'';$('hordeline').textContent+=(RB.on?' REBUILD PHASE since day '+Math.round(RB.day)+', '+pl(RB.res,'resurgence')+' so far.':RB.back?' The infection has come back '+pl(RB.back,'time')+' after rebuilding.':'');$('hordeline').textContent+=(MU.hot?' HOT STRAIN active since day '+Math.round(MU.hot)+': spreads 75% faster, turns people in half the time, kills 40% of its hosts outright.':(MU.hn?' Hot strain outbreaks so far: '+MU.hn+'.':''))+' Hosts killed outright by the virus: '+fmt(dV*per)+'.';$('hordeline').textContent+=MU.on?' Mutations active since day '+Math.round(MU.on)+': '+pl(mc.runner,'runner')+', '+pl(mc.brute,'brute')+', '+pl(mc.screamer,'screamer')+'.':' No mutations yet.';var pgN=0,bbN=0;agents.forEach(function(a){if(a.t==='h'||a.t==='a'){if(a.preg)pgN++;if(a.baby)bbN++}});$('deathline').textContent+=' Births: '+births+' so far, '+pl(bbN,'infant')+' alive, '+pgN+' pregnant now, '+pl(mDeaths,'mother')+' lost in childbirth.';var sh=0,f=0,f0=0;var fu=0,fu0=0,nsT=0,nsMax=0;camps.forEach(function(c){sh+=c.pop;f+=c.food;f0+=c.f0;fu+=c.fu;fu0+=c.fu0;nsT+=c.nz;nsMax=Math.max(nsMax,c.nz)});
+$('campline').textContent=camps.length?'Camps: '+fmt(sh*per)+' people sheltered, food '+Math.round(f/f0*100)+'% left, fuel '+Math.round(fu/fu0*100)+'% left, '+fmt(refused*per)+' infected turned away, '+breaches+' breaches. Trade: '+trades.ok+' caravans delivered, '+trades.lost+' lost. Colonies formed: '+trades.col+'. Camp noise: '+Math.round(nsT/camps.length)+'/100 average, loudest '+Math.round(nsMax)+'.':''}
+function holdOff(a,C,zs,i){if(!C||(C.ld&&C.ld.pol.noise==='hold')||a.dorm||a.mut==='brute'||a.mut==='runner'||C.am<1||C.push||frame-C.fire>600)return false;if(a.wy===undefined)a.wy=Math.random()<.75;if(!a.wy)return false;var ox=a.x-C.x,oy=a.y-C.y,od=Math.sqrt(ox*ox+oy*oy)||1,R=C.r+78;if(od>=R+10)return false;var an=Math.atan2(oy,ox)+(i%2?.04:-.04);move(a,C.x+Math.cos(an)*R,C.y+Math.sin(an)*R,zs*.6,false);return true}
+function ttCamp(a){for(var ci=0;ci<camps.length;ci++){var q=camps[ci],qx=a.tx-q.x,qy=a.ty-q.y;if(qx*qx+qy*qy<q.r*q.r*4)return q}return null}
+function noise(x,y,r){gscan(gz,x,y,r,function(z){if(z.t!=='z')return;var dx=z.x-x,dy=z.y-y;if(z.dorm)return;if(dx*dx+dy*dy<r*r){z.tx=x;z.ty=y;z.tt=300}});if(ripples.length<60)ripples.push({x:x,y:y,r:0,m:r})}
+function heard(a){var best=null,bd=1e9,hm=hr*(a.wh||1);gscan(gh,a.x,a.y,hm,function(b){if((b.t!=='h'&&b.t!=='a')||b.hid)return;var dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy,r=b.m==='flee'?hm:hm*.35;if(d<r*r&&d<bd){bd=d;best=b}});return best}
+function infect(h,route){if(h.t!=='h'&&h.t!=='a')return;if(U(h)&&Math.random()<U(h).tough*.15)return;h.t='i';h.tm=incub()*(MU.hot?.5:1);h.hs=MU.hot?1:0;if(h.preg){h.pm=1;h.tm=Math.max(h.tm*8,400)}rt[route]++;if(h===fa)dec({bite:'Bitten. Infection starts.',scratch:'Scratched. Infection starts.',fluid:'Splashed with infected blood. Infection starts.'}[route])}
+function splash(z){var pF=+$('pF').value/100;if(!pF)return;for(var i=0;i<agents.length;i++){var b=agents[i];if(b.t!=='h'&&b.t!=='a')continue;var dx=b.x-z.x,dy=b.y-z.y;if(dx*dx+dy*dy<(z.sp==='bloat'?(z.mut==='brute'?2500:625):100)&&Math.random()<Math.min(1,pF*vi()*(z.sp==='bloat'?6:1)*(b.cp?(b.cp.ld?Math.max(.25,.6-.12*b.cp.ld.up.walls):.6):1)))infect(b,'fluid')}}
+function dec(t){return;if(t===lastD&&frame-lastF<90)return;lastD=t;lastF=frame;var li=document.createElement('li');li.textContent='[day '+Math.floor(gameDays())+'] '+t;var l=$('fl');l.insertBefore(li,l.firstChild);while(l.children.length>40)l.removeChild(l.lastChild)}
+function follow(a){fa=a;fk=0;trail=[];$('fl').innerHTML='';lastD='';if(a){a.m='';dec('Now following '+(a.mil?'a soldier.':'an '+(a.t==='a'?'armed':'unarmed')+' survivor.'))}}
+function drawFollow(){if(!fa)return;var alive=agents.indexOf(fa)>=0;if(alive&&frame%3===0){trail.push([fa.x,fa.y]);if(trail.length>150)trail.shift()}
+ctx.strokeStyle=css('--ink');ctx.lineWidth=1.5;ctx.beginPath();trail.forEach(function(p,i){i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.stroke();
+if(alive){ctx.beginPath();ctx.arc(fa.x,fa.y,7,0,6.283);ctx.stroke()}ctx.lineWidth=1;
+var nm={h:'Survivor',a:'Armed survivor',i:'Infected',z:'Zombie'};
+$('fs').textContent=alive?nm[fa.t]+({flee:', fleeing',wander:', wandering'}[fa.m]||'')+(fa.cp?', in a camp (noise '+Math.round(fa.cp.nz)+'/100)':'')+(fa.sk?', sick':'')+', aggression '+Math.round((fa.ag||0)*100)+'%'+', interactions '+(fa.ix||0)+'/200'+', credits '+Math.round(fa.cash||0)+(fa.job?', on a shift ('+fa.job.t+')':'')+'. Hunger '+Math.round(Math.min(1,fa.hun||0)*100)+'%. Zombies shot: '+fk+'.':'This person is no longer on the map.'}
+function hp(w){if(Math.random()<(w===undefined?.65:w)){var r=Math.random()*TW,c=CITIES[0];for(var i=0;i<CITIES.length;i++){r-=CITIES[i][2];if(r<=0){c=CITIES[i];break}}var x=6+(c[0]+124.8)*15.3,y=6+(49.5-c[1])*19.4;return rp(x,y,24)}return rp()}
+function rp(cx,cy,r){for(var t=0;t<800;t++){var x=cx==null?Math.random()*W:cx+(Math.random()-.5)*2*r,y=cx==null?Math.random()*H:cy+(Math.random()-.5)*2*r;if(inside(x,y))return[x,y]}return[470,260]}
+function size(){W=900;H=500;
+var dpr=Math.min(window.devicePixelRatio||1,2),w=cv.parentElement.clientWidth;cv.width=Math.round(w*dpr);cv.height=Math.round(w*dpr*H/W);
+gv.width=gv.parentElement.clientWidth-28;
+if(!mask){path=new Path2D();PTS.forEach(function(p,i){var x=6+(p[0]+124.8)*15.3,y=6+(49.5-p[1])*19.4;i?path.lineTo(x,y):path.moveTo(x,y)});path.closePath();
+var oc=document.createElement('canvas');oc.width=W;oc.height=H;var o=oc.getContext('2d');o.fill(path);var d=o.getImageData(0,0,W,H).data;mask=new Uint8Array(W*H);for(var i=0;i<mask.length;i++)mask[i]=d[i*4+3]>128?1:0}}
+function log(t){var li=document.createElement('li');li.textContent=t;var l=$('log');l.insertBefore(li,l.firstChild);while(l.children.length>30)l.removeChild(l.lastChild)}
+function mk(t,x,y){var a=Math.random()*6.28;return{t:t,x:x,y:y,a:a,cd:0,tm:0,cash:10}}
+function reset(){
+TOTAL=Math.round(36000/26*(+$('gW').value));lastH=1e9;LSC=Math.sqrt(26/Math.max(26,+$('gW').value));
+size();agents=[];hist=[];frame=0;fa=null;trail=[];kills=0;over=false;shots=[];$('banner').style.display='none';$('log').innerHTML='';
+var nH=+$('nH').value,nZ=+$('nZ').value,pA=+$('pA').value/100;
+var zRv=+$('zR').value;for(var i=0;i<nH;i++){var p=hp(zRv>0?.05:.65);agents.push(mk(Math.random()<pA?'a':'h',p[0],p[1]))}
+camps=[];breaches=0;refused=0;dW=0;dK=0;dO=0;dS=0;dV=0;quiet=0;V={inf:1,inc:1,sp:1,dc:1,gen:1};rotted=0;fights=0;dF=0;retired=0;spent=0;earned=0;infraInit();hazInit();infraBuild();var nC=+$('nC').value;for(var ci=0;ci<nC;ci++){var cq=hp();camps.push(mkCamp(cq[0],cq[1],1))}var nb=0;camps.forEach(function(c){if(nb<3&&Math.random()<.2&&makeBoat(c)){nb++;agents.filter(function(a){return (a.t==='h'||a.t==='a')&&!a.cp&&!a.mil}).sort(function(p,q){return Math.pow(p.x-c.x,2)+Math.pow(p.y-c.y,2)-Math.pow(q.x-c.x,2)-Math.pow(q.y-c.y,2)}).slice(0,10).forEach(function(a){if(c.pop>=c.cap)return;a.cp=c;c.pop++;var bp=cpos(c);a.x=a.ox=bp[0];a.y=a.oy=bp[1]})}});if(nb)log(pl(nb,'group')+' of survivors take to boats and anchor off the coast.');
+var nM=Math.round(nH*(+$('pM').value)/100);for(var k=0;k<nM;k++){agents[k].t='a';agents[k].mil=1}if(nM)log('Military deployed: '+nM+' personnel.');
+agents.forEach(function(a){if((a.t==='h'||a.t==='a')&&!a.mil&&Math.random()<.01)a.preg=Math.random()*270});
+var nI=+$('nI').value;for(var ii=0,tr=0;ii<nI&&tr<nI*20;tr++){var ag=agents[Math.random()*nH|0];if(!ag||ag.mil||ag.t==='i')continue;ag.t='i';ag.tm=150+Math.random()*1200;ii++}
+reals=[];leaders=[];var nR=+$('nR').value;for(var rr=0;rr<nR;rr++){var lc=USC[locs[rr]],lp=(locs[rr]>=0&&lc)?rp(mx(lc[1]),my(lc[2]),10):hp(),kt=kits[rr],pc=mkCamp(lp[0],lp[1],kt==='supplies'?1.5:1);camps.push(pc);if(kt==='boat')makeBoat(pc,nearPort(pc.x,pc.y));
+var LD={name:names[rr],camp:pc,fallen:0,cash:kt==='cash'?340:40,auto:true,prop:null,merged:'',pol:{focus:'balanced',ration:'normal',gate:'open',noise:'normal',trade:'auto',exp:'none',craft:'none',settle:'walls',dead:'bury',test:'check',water:'boil',pest:'none',nets:'none',escort:'none',sea:'fish',watch:'none'},up:{walls:0,armory:0,farm:0,water:0,clinic:0,gen:0,tough:0,spd:0,stl:0,aim:0,scv:0,end:0}};pc.ld=LD;leaders.push(LD);if(+$('zR').value>=2){LD.up.walls=1;LD.up.armory=1}addRes(pc,14,kt==='armed'?.45:.15)}
+rosterInputs();rosterBuild();log(leaders.length+' player '+(leaders.length===1?'camp is':'camps are')+' set up.');
+for(var j=0;j<nZ;j++){var q=rp(org.x,org.y,28);agents.push(mk('z',q[0],q[1]))}
+var nZR=Math.round(nH*(+$('zR').value)),dr0=+$('dR').value/100*.0006;gbuild();for(var zj=0,tz=0;zj<nZR&&tz<nZR*6;tz++){var zq=hp(.92);if(camps.some(function(c){var dx=c.x-zq[0],dy=c.y-zq[1];return dx*dx+dy*dy<6400}))continue;var nearH=false;gscan(gh,zq[0],zq[1],8,function(b){var dx=b.x-zq[0],dy=b.y-zq[1];if(dx*dx+dy*dy<64)nearH=true});if(nearH)continue;var zz=mk('z',zq[0],zq[1]);zz.za=dr0?(.5+Math.random()*.35)/dr0:0;zz.ss=1;zz.sd=1;zz.dorm=1;agents.push(zz);zj++}gbuild();if(zj)log('The country is already overrun: '+zj+' dormant zombies fill the cities and countryside.');
+mKills=0;rt={bite:0,scratch:0,fluid:0};per=1;$('scale').textContent='Each dot is one account. Every account is capped at 200 NPC interactions.';log('Outbreak begins with '+nH+' accounts.');curWk=0;T0=today();deciding=false;$('dec').style.display='none';openWeek();
+}
+function nearZ(a,range){var best=null,bd=range*range;gscan(gz,a.x,a.y,range,function(b){if(b.t!=='z')return;var dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;if(b.dorm&&d>1600)return;if(d<bd){bd=d;best=b}});return best}
+function incub(){var spd=TOTAL/(+$('gW').value)/7,r=Math.random(),t;if(r<.15)t=1;else if(r<.6)t=spd*(1+Math.random()*11)/24;else t=spd*(1+Math.random()*2);return Math.max(1,t*V.inc)}
+function nearest(a,types,range){var best=null,bd=range*range;
+gscan(types[0]==='z'?gz:gh,a.x,a.y,range,function(b){if(b===a||types.indexOf(b.t)<0||b.hid)return;var dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=b}});
+return best}
+function move(a,tx,ty,sp,flee){
+var ang=Math.atan2(ty-a.y,tx-a.x);if(flee)ang+=Math.PI;
+a.a=ang+(Math.random()-.5)*.5;a.x+=Math.cos(a.a)*sp;a.y+=Math.sin(a.a)*sp;}
+function wander(a,sp){if(Math.random()<.04)a.a+=(Math.random()-.5)*2;a.x+=Math.cos(a.a)*sp;a.y+=Math.sin(a.a)*sp}
+var WX=[],hIdx=0,wxLine=-99,HNAMES=['Ana','Bill','Claudette','Danny','Elsa','Fred','Grace','Henri','Ida','Julian','Kate','Larry','Mindy','Nicholas','Odette','Peter','Rose','Sam','Teresa','Victor','Wanda'];
+var ST={
+blizzard:{n:'Blizzard',m:[1,.9,.6,.2,0,0,0,0,0,.1,.5,.9],box:[-104,-90,40,48.5],v:[1.4,-.1],r:[45,75],d:[2,4],f:.8,mv:.5,hear:.4,sight:.5,dt:-9,col:'#dce8fb',grid:.004},
+noreaster:{n:'Nor\'easter',m:[1,1,.8,.3,0,0,0,0,0,.3,.6,.9],box:[-78,-73,35.5,40],v:[1.3,1.1],r:[45,70],d:[2,3],f:.6,mv:.6,hear:.45,sight:.55,dt:-5,col:'#d4e1f4',grid:.003,roads:.002},
+lake:{n:'Lake-effect snow',m:[.9,.5,.1,0,0,0,0,0,0,.1,.8,1],pts:[[-78.9,42.9],[-81.7,41.6],[-86.2,43.3],[-76.2,43.2],[-84.5,46.4]],v:[0,0],r:[18,28],d:[1,3],f:.8,mv:.55,hear:.5,sight:.5,dt:-3,col:'#e6eefc',grid:.001},
+atmos:{n:'Atmospheric river',m:[1,1,.6,.2,0,0,0,0,0,.2,.6,.9],box:[-124.3,-121.5,34,47],v:[1.1,0],r:[40,65],d:[2,4],f:.7,mv:.8,hear:.55,sight:.7,dt:0,col:'#6fa6dc',flood:1,plumb:.004,dam:.012},
+ice:{n:'Ice storm',m:[1,.8,.3,0,0,0,0,0,0,0,.2,.8],box:[-98,-80,33,39],v:[1.2,.5],r:[35,55],d:[1,2],f:.4,mv:.45,hear:.6,sight:.8,dt:-3,col:'#b4e0ec',grid:.008},
+tornado:{n:'Tornado outbreak',m:[0,.15,.5,1,1,.6,.2,.1,.1,.15,.2,.05],box2:[[-101,-94,32,41,.6],[-92,-84,31,36,.4]],v:[1.6,.8],r:[25,40],d:[1,1.5],f:.8,mv:.85,hear:.5,sight:.7,dt:2,col:'#8b6fb3',kill:.0006,build:.008,grid:.004},
+tstorm:{n:'Severe thunderstorms',m:[0,0,.2,.6,.9,1,.9,.7,.4,.2,0,0],box:[-100,-80,30,45],v:[1.3,.2],r:[30,50],d:[1,2],f:1,mv:.85,hear:.5,sight:.75,dt:-3,col:'#5f7387',grid:.001},
+flood:{n:'River flooding',m:[0,.1,.6,1,1,.6,.2,0,0,0,0,0],pts:[[-91.2,43.5],[-90.2,38.7],[-89.3,36.3],[-91,33.5],[-91.4,31],[-95.9,41.3],[-94.6,39.1],[-86.5,38],[-84.5,39.1]],v:[0,-.2],r:[25,40],d:[5,9],f:.35,mv:.6,hear:.8,sight:.9,dt:0,col:'#4f8fc0',flood:1,plumb:.003,roads:.004,dam:.012},
+heat:{n:'Heat wave',m:[0,0,0,0,.2,.7,1,1,.4,0,0,0],box:[-115,-90,29,40],v:[.3,0],r:[70,110],d:[4,8],f:.45,mv:.85,hear:1,sight:1,dt:7,col:'#f0a040',grid:.001},
+monsoon:{n:'Monsoon storms',m:[0,0,0,0,0,.1,1,1,.5,0,0,0],box:[-113,-105,31,36],v:[.2,.1],r:[25,40],d:[1,2],f:.7,mv:.85,hear:.5,sight:.75,dt:-4,col:'#5f7f9f',flood:1,plumb:.001},
+hurricane:{n:'Hurricane',m:[0,0,0,0,0,.15,.3,.8,1,.6,.15,0],box:[-94,-80,24.2,26],v:[-.2,1.1],v2:[1.3,.9],r:[60,90],d:[3,5],f:.35,mv:.45,hear:.35,sight:.45,dt:-2,col:'#3f6fa8',kill:.0004,build:.01,grid:.008,plumb:.006,roads:.004,flood:1,dam:.012},
+wildfire:{n:'Wildfire',m:[0,0,0,0,.2,.5,.8,1,1,.9,.4,.1],box:[-123,-105,33,47],v:[.2,.1],r:[20,35],d:[5,12],f:.35,mv:.8,hear:.7,sight:.6,dt:6,col:'#d9531e',kill:.0008,build:.004,burn:1}};
+function lonOf(x){return (x-6)/15.3-124.8}function latOf(y){return 49.5-(y-6)/19.4}
+function gDate(){var d=new Date(T0.getTime());d.setDate(d.getDate()+Math.floor(gameDays()));return d}
+function doyOf(d){return Math.floor((d-new Date(d.getFullYear(),0,1))/864e5)+1}
+function seasonOf(m){return (m<2||m===11)?'winter':m<5?'spring':m<8?'summer':'fall'}
+function climate(lon,lat){var tm=27-.75*(lat-25),A=6+.45*(lat-25),marine=lon<-120||(lon<-117&&lat<35.5);
+if(marine){tm+=lon<-120?2:-1.5;A=5.5}else if(lon>-115&&lon<-103&&lat>36)tm-=5;else if(lon<-108&&lat<36.5)tm+=3;
+if(!marine&&lon>-115&&lon<-83&&lat>32)A+=2.5;if(lon>-82&&lat>36)A-=1.5;if(lat<28)A-=1.5;return{tm:tm,A:Math.max(3.5,A)}}
+function tempAt(x,y){var cl=climate(lonOf(x),latOf(y)),gd=gameDays(),d=doyOf(gDate())+(gd%1),t=cl.tm-cl.A*Math.cos(2*Math.PI*(d-20)/365)+3*Math.sin(gd/4.3)+1.5*Math.sin(gd/1.7+x/150);
+for(var i=0;i<WX.length;i++){var s=WX[i],dx=x-s.x,dy=y-s.y;if(dx*dx+dy*dy<s.r*s.r)t+=(s.t.dt||0)*s.I*(1-Math.sqrt(dx*dx+dy*dy)/s.r)}return t}
+function stormAt(x,y){var b=null,bf=0;for(var i=0;i<WX.length;i++){var s=WX[i],dx=x-s.x,dy=y-s.y,d2=dx*dx+dy*dy;if(d2<s.r*s.r){var f=s.I*(1-Math.sqrt(d2)/s.r*.5);if(f>bf){bf=f;b=s}}}return b?{s:b,f:bf}:null}
+function wxCache(a){var w=stormAt(a.x,a.y);a.wt=tempAt(a.x,a.y);if(w){a.wm=1-(1-w.s.t.mv)*w.f;a.wh=1-(1-w.s.t.hear)*w.f;a.ws=1-(1-w.s.t.sight)*w.f}else{a.wm=1;a.wh=1;a.ws=1}}
+function fF(c){return Math.round(c*9/5+32)+'°F'}
+function grow(c){return Math.max(.1,Math.min(1.3,((c.wt===undefined?15:c.wt)-5)/15))}
+function wxDesc(x,y){var w=stormAt(x,y),t=tempAt(x,y);return (w?w.s.name:(t<0?'Cold and clear':t>32?'Hot and dry':'Clear'))+', '+fF(t)}
+function wxSpawn(k,t){var lon,lat;if(t.pts){var p=t.pts[Math.random()*t.pts.length|0];lon=p[0]+(Math.random()-.5);lat=p[1]+(Math.random()-.5)*.6}else{var b=t.box;if(t.box2){b=Math.random()<t.box2[0][4]?t.box2[0]:t.box2[1]}lon=b[0]+Math.random()*(b[1]-b[0]);lat=b[2]+Math.random()*(b[3]-b[2])}
+var s={k:k,t:t,x:mx(lon),y:my(lat),r:t.r[0]+Math.random()*(t.r[1]-t.r[0]),d:t.d[0]+Math.random()*(t.d[1]-t.d[0]),age:0,I:0,land:false};
+s.name=k==='hurricane'?'Hurricane '+HNAMES[hIdx++%HNAMES.length]:t.n;WX.push(s);
+log(k==='hurricane'?s.name+' forms in the Gulf and heads for the coast near '+nearCity(s.x,s.y)+'.':'Weather: '+t.n.toLowerCase()+' developing near '+nearCity(s.x,s.y)+'.')}
+function weatherTick(){var gw=+$('gW').value,dps=gw*7/TOTAL,spw=TOTAL/gw,mo=gDate().getMonth(),fq=+$('wF').value/100;
+if(fq&&WX.length<10)for(var k in ST){var t=ST[k],p=t.f*t.m[mo]*fq/spw;if(p&&Math.random()<p)wxSpawn(k,t)}
+for(var i=WX.length-1;i>=0;i--){var s=WX[i],t=s.t;s.age+=dps;if(s.age>=s.d){if(s.t.burn)scars.push({k:'burn',x:s.x,y:s.y,r:s.r*.6});if(s.k==='tornado'&&s.path&&s.path.length>1)scars.push({k:'track',p:s.path});WX.splice(i,1);continue}s.I=Math.sin(Math.PI*s.age/s.d);
+var v=(t.v2&&s.age>s.d*.45)?t.v2:t.v;s.x+=v[0]*15.3*dps;s.y-=v[1]*19.4*dps;if(s.k==='tornado'&&frame%10===0)(s.path=s.path||[]).push([s.x,s.y]);
+if(s.k==='hurricane'&&!s.land&&inside(s.x,s.y)){s.land=true;log(s.name+' makes landfall near '+nearCity(s.x,s.y)+'.')}
+var on=inside(s.x,s.y)?1:.3,I=s.I*on;
+if(t.grid)IF.grid=Math.max(0,IF.grid-t.grid*I);if(t.plumb)IF.plumb=Math.max(0,IF.plumb-t.plumb*I);if(t.roads)IF.roads=Math.max(0,IF.roads-t.roads*I);if(t.build)IF.build=Math.max(0,IF.build-t.build*I);
+dams.forEach(function(dm){if(t.dam&&!dm.fail){var dx=dm.x-s.x,dy=dm.y-s.y;if(dx*dx+dy*dy<s.r*s.r)dm.i=Math.max(0,dm.i-t.dam*s.I)}});
+if(t.build)plants.forEach(function(pp){if(pp.melt)return;var dx=pp.x-s.x,dy=pp.y-s.y;if(dx*dx+dy*dy<s.r*s.r)pp.m=Math.max(0,pp.m-.01*s.I)});
+camps.forEach(function(c){var dx=c.x-s.x,dy=c.y-s.y;if(dx*dx+dy*dy>=s.r*s.r)return;if(t.flood)c.w=Math.max(0,c.w-c.w0*.002*s.I);
+ if(t.kill){var sw2=(1+.6*(1-IF.sat/100))*(c.boat?3:1);c.food=Math.max(0,c.food-c.f0*.001*s.I*sw2);c.fu=Math.max(0,c.fu-c.fu0*.001*s.I*sw2);if(c.boat&&Math.random()<.002*s.I){var bv=camRes(c);if(bv.length){die(bv[Math.random()*bv.length|0],'storm');if(c.ld&&Math.random()<.2)lsay(c.ld,'loses someone overboard in '+s.name.toLowerCase()+'.')}}if(c.ld&&Math.random()<.0005*s.I*sw2){var L=c.ld,own=BLD.filter(function(b){return L.up[b]>0});if(own.length){var b=own[Math.random()*own.length|0];L.up[b]--;lsay(L,s.name.toLowerCase()+' damages the camp. '+CUP.filter(function(q){return q[0]===b})[0][1]+' drops to level '+L.up[b]+'.');refreshAll()}}}});
+if(t.kill){var core=s.r*.35,why=t.burn?'fire':'storm';gscan(gh,s.x,s.y,core,function(a){var dx=a.x-s.x,dy=a.y-s.y;if(a.t!=='dead'&&dx*dx+dy*dy<core*core&&Math.random()<t.kill*s.I*(a.cp?(a.cp.boat?1.2:.4):1))die(a,why)});
+ gscan(gz,s.x,s.y,core,function(z){var dx=z.x-s.x,dy=z.y-s.y;if(z.t==='z'&&dx*dx+dy*dy<core*core&&Math.random()<t.kill*s.I*(t.burn?3:1)){z.t='dead';z.why=t.burn?'burned':'killed by a storm';zi++}})}}}
+function drawWeather(){ctx.save();WX.forEach(function(s){var t=s.t,a=.42*s.I,g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r);g.addColorStop(0,t.col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.283);ctx.fill();
+if(s.k==='hurricane'){ctx.globalAlpha=.6*s.I;ctx.strokeStyle=t.col;ctx.lineWidth=2;for(var j=0;j<3;j++){var a0=frame*.03+j*2.094;ctx.beginPath();ctx.arc(s.x,s.y,s.r*.55,a0,a0+1.3);ctx.stroke()}ctx.lineWidth=1}
+ctx.globalAlpha=Math.min(1,.4+s.I);ctx.fillStyle=css('--ink');ctx.font='italic 10px Georgia';ctx.textAlign='center';ctx.fillText(s.name,s.x,s.y-s.r*.55)});ctx.restore()}
+var WXC=[['Seattle',-122.3,47.6],['Los Angeles',-118.2,34],['Denver',-105,39.7],['Phoenix',-112,33.4],['Minneapolis',-93.3,45],['Chicago',-87.6,41.9],['Dallas',-96.8,32.8],['New York',-74,40.7],['Atlanta',-84.4,33.7],['Miami',-80.2,25.8]];
+function wxSummary(){if(Math.abs(frame-wxLine)<30&&frame>0)return;wxLine=frame;var d=gDate(),s=seasonOf(d.getMonth());
+var act=WX.filter(function(w){return w.I>.15}).map(function(w){return w.name+' near '+nearCity(w.x,w.y)+' ('+fF(tempAt(w.x,w.y))+')'});
+$('wxline').textContent='Season: '+s+'. '+(act.length?'Active weather: '+act.join(', ')+'.':'No major storms right now.')+' Temperatures: '+WXC.map(function(c){return c[0]+' '+fF(tempAt(mx(c[1]),my(c[2])))}).join(', ')+'.'}
+var scars=[],seaC=null,seaF=-999;
+var LAKES=[[[-92.1,46.7],[-90.5,46.6],[-89,46.8],[-87.5,46.5],[-86,46.6],[-84.6,46.5],[-84.8,47.2],[-86.5,48.1],[-88.4,48.3],[-89.6,48],[-91,47.4]],
+[[-84.6,45.9],[-83.5,45.9],[-82.5,45.3],[-82.4,44],[-82.5,43],[-83,43.9],[-83.9,43.9],[-83.4,44.6],[-83.4,45.3],[-84.2,45.6]],
+[[-83.4,41.7],[-82.5,41.4],[-81.6,41.6],[-80.5,42],[-79,42.6],[-79.1,42.9],[-80.5,42.6],[-82,42.1],[-83.1,42]],
+[[-79.2,43.2],[-78,43.4],[-76.8,43.3],[-76.2,43.5],[-76.3,44.2],[-77.5,44],[-79,43.5]],
+[[-112.9,41.6],[-112.2,41.7],[-112,41.1],[-112.4,40.8],[-112.9,41.1]],
+[[-81.1,27.2],[-80.6,27.1],[-80.6,26.7],[-81,26.7]]];
+var RIV2=[[[-83.9,36],[-85.3,35],[-86.8,34.7],[-88.2,35],[-88,36.5],[-88.4,37.1]],[[-101,34.5],[-98,34],[-96,33.8],[-94,33.6],[-93.4,32],[-91.8,31]],[[-104.8,41.2],[-102,41],[-99,40.7],[-96,41]],[[-122.4,40.6],[-122,39.5],[-121.5,38.6],[-121.8,38]],[[-76,42],[-76.8,41],[-76.9,40.2],[-76.1,39.6]],[[-73.9,43.3],[-73.7,42.6],[-73.95,41.5],[-74,40.7]],[[-86.2,32.4],[-87.5,31.4],[-88,30.7]]];
+var STA=[['WA',-120.5,47.4],['OR',-120.5,43.9],['CA',-119.5,37.2],['NV',-116.8,39.3],['ID',-114.6,44.3],['MT',-109.6,47],['WY',-107.5,43],['UT',-111.7,39.3],['AZ',-111.7,34.3],['CO',-105.5,39],['NM',-106.1,34.4],['ND',-100.5,47.4],['SD',-100.2,44.4],['NE',-99.8,41.5],['KS',-98.4,38.5],['OK',-97.5,35.6],['TX',-99.3,31.3],['MN',-94.3,46.3],['IA',-93.5,42],['MO',-92.5,38.4],['AR',-92.4,34.9],['LA',-92,31],['WI',-89.8,44.6],['IL',-89.2,40],['MS',-89.7,32.7],['MI',-84.7,43.6],['IN',-86.3,39.9],['KY',-85.3,37.5],['TN',-86.3,35.8],['AL',-86.8,32.8],['OH',-82.8,40.3],['GA',-83.4,32.7],['FL',-81.7,28.6],['WV',-80.6,38.6],['VA',-78.8,37.5],['NC',-79.4,35.5],['SC',-80.9,33.9],['PA',-77.6,40.9],['NY',-75.5,42.9],['VT',-72.7,44],['NH',-71.6,43.7],['ME',-69.2,45.3],['MA',-71.8,42.3],['CT',-72.7,41.6],['NJ',-74.5,40.1],['MD',-76.8,39.1]];
+var HWY=[['I-95',[[-80.2,25.8],[-81.7,30.3],[-81.1,32.1],[-78.6,35.8],[-77.4,37.5],[-77,38.9],[-76.6,39.3],[-75.2,40],[-74,40.7],[-71.1,42.4],[-70.3,43.7]]],
+['I-5',[[-117.2,32.7],[-118.2,34],[-121.5,38.6],[-122.7,45.5],[-122.3,47.6],[-122.5,48.9]]],
+['I-10',[[-118.2,34],[-112,33.4],[-110.9,32.2],[-106.5,31.8],[-98.5,29.4],[-95.4,29.8],[-90.1,30],[-88,30.7],[-81.7,30.3]]],
+['I-80',[[-122.4,37.8],[-121.5,38.6],[-119.8,39.5],[-111.9,40.8],[-104.8,41.1],[-96,41.3],[-93.6,41.6],[-87.6,41.6],[-81.7,41.5],[-74,40.7]]],
+['I-40',[[-117,34.9],[-111.7,35.2],[-106.6,35.1],[-101.8,35.2],[-97.5,35.5],[-92.3,34.7],[-90,35.1],[-86.8,36.2],[-83.9,36],[-78.6,35.8]]],
+['I-90',[[-122.3,47.6],[-117.4,47.7],[-108.5,45.8],[-103.2,44.1],[-96.7,43.5],[-89.4,43.1],[-87.6,41.9],[-81.7,41.5],[-78.9,42.9],[-73.8,42.7],[-71.1,42.4]]],
+['I-35',[[-99.5,27.5],[-98.5,29.4],[-96.8,32.8],[-97.5,35.5],[-94.6,39.1],[-93.6,41.6],[-93.3,45],[-92.1,46.8]]],
+['I-75',[[-80.2,25.8],[-82.5,27.9],[-84.4,33.7],[-83.9,36],[-84.5,39.1],[-83,42.3],[-84.4,46.4]]],
+['I-70',[[-112.2,38.6],[-108.5,39.1],[-105,39.7],[-94.6,39.1],[-90.2,38.6],[-86.2,39.8],[-83,40],[-80,40.4],[-76.6,39.3]]],
+['I-15',[[-117.2,32.7],[-117.3,34.1],[-115.1,36.2],[-111.9,40.8],[-112,43.5],[-111.3,47.5]]],
+['I-25',[[-106.5,31.8],[-106.6,35.1],[-105,39.7],[-104.8,41.1],[-106.7,44.3]]],
+['I-55',[[-90.1,30],[-90.2,32.3],[-90,35.1],[-90.2,38.6],[-87.6,41.9]]],
+['I-65',[[-88,30.7],[-86.8,33.5],[-86.8,36.2],[-85.8,38.3],[-86.2,39.8],[-87.6,41.9]]],
+['I-20',[[-102,32],[-96.8,32.8],[-93.8,32.5],[-90.2,32.3],[-86.8,33.5],[-84.4,33.7],[-81,34],[-79.8,34.2]]],
+['I-84',[[-122.7,45.5],[-119.3,45.7],[-116.2,43.6],[-113,42.5],[-112,41.2]]],
+['I-94',[[-108.5,45.8],[-100.8,46.8],[-96.8,46.9],[-93.3,45],[-89.4,43.1],[-87.6,41.9],[-83,42.3]]]];
+function paintDetail(g){g.save();g.clip(path);g.lineJoin='round';
+g.fillStyle='#8fbbe0';g.globalAlpha=.75;LAKES.forEach(function(l){trace(g,l);g.closePath();g.fill()});
+g.strokeStyle='#3a8fc0';g.globalAlpha=.45;g.lineWidth=1;RIV2.forEach(function(l){trace(g,l);g.stroke()});g.restore();
+g.globalAlpha=.32;g.fillStyle=css('--ink');g.font='bold 8px Georgia';g.textAlign='center';STA.forEach(function(s){g.fillText(s[0],mx(s[1]),my(s[2]))});g.globalAlpha=1}
+function seasonColor(t,mo,lon){if(t<-3)return[250,252,255,Math.min(.6,(-3-t)/10+.35)];if(t<3)return[226,230,224,.4];
+if(t>30&&lon<-100)return[222,182,112,.35];if(mo>=8&&mo<=10)return[205,140,62,.3];if(mo===11||mo<=1)return[176,168,140,.3];
+var gr=Math.max(0,Math.min(1,(t-5)/15));return[104,160,84,.12+.3*gr]}
+function drawSeason(){if(!seaC||Math.abs(frame-seaF)>=40){seaF=frame;var cw=60,ch=34;if(!seaC){seaC=document.createElement('canvas');seaC.width=cw;seaC.height=ch}
+var g=seaC.getContext('2d'),im=g.createImageData(cw,ch),mo=gDate().getMonth();for(var j=0;j<ch;j++)for(var i=0;i<cw;i++){var x=(i+.5)*W/cw,y=(j+.5)*H/ch,c=seasonColor(tempAt(x,y),mo,lonOf(x)),o=(j*cw+i)*4;im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=Math.round(c[3]*255)}g.putImageData(im,0,0)}
+ctx.save();ctx.clip(path);ctx.imageSmoothingEnabled=true;ctx.drawImage(seaC,0,0,W,H);ctx.restore()}
+function drawLife(){ctx.save();var rd=IF.roads;ctx.strokeStyle=css('--ink');ctx.globalAlpha=.12+.25*rd/100;ctx.lineWidth=1.3;ctx.lineJoin='round';if(rd<75)ctx.setLineDash([3+rd/10,Math.max(1,(75-rd)/6)]);
+HWY.forEach(function(h){trace(ctx,h[1]);ctx.stroke()});ctx.setLineDash([]);
+var gl=IF.grid/100;if(gl>0.02){ctx.fillStyle='#f2c94c';USC.forEach(function(c){var x=mx(c[1]),y=my(c[2]);ctx.globalAlpha=.45*gl;ctx.beginPath();ctx.arc(x,y,2.5+3*gl,0,6.283);ctx.fill()})}
+scars.forEach(function(s){if(s.k==='burn'){ctx.globalAlpha=.35;ctx.fillStyle='#3b2a20';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.283);ctx.fill()}else{ctx.globalAlpha=.45;ctx.strokeStyle='#6b4f8f';ctx.lineWidth=3;ctx.beginPath();s.p.forEach(function(p,i){i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.stroke()}});
+var d=gDate(),sn=seasonOf(d.getMonth());ctx.globalAlpha=.75;ctx.fillStyle=css('--ink');ctx.textAlign='left';ctx.font='italic 20px Georgia';ctx.fillText(sn.charAt(0).toUpperCase()+sn.slice(1),18,H-34);ctx.font='12px Georgia';ctx.fillText(d.toLocaleDateString('en-US',{month:'long',day:'numeric'})+(IF.grid<5?', power grid down':''),18,H-16);ctx.restore()}
+var LSC=1;
+function fuelY(){var y=gameDays()/365;return Math.max(.25,1-.35*y)}
+var SPZ={bloat:{n:'bloaters',c:'#2a9d8f',spd:.6,dec:1,tf:1,sz:1.3},dog:{n:'rot hounds',c:'#8b5a2b',spd:2.1,dec:1.4,tf:.5,sz:.8},glow:{n:'glowing',c:'#8fd11f',spd:1.25,dec:.3,tf:.5,sz:1.1},husk:{n:'husks',c:'#c8a165',spd:1.2,dec:1.8,tf:1.3,sz:1},char:{n:'charred',c:'#4a4a4a',spd:.9,dec:1.5,tf:1,sz:1}},spLast={};
+function spSpd(a){return (a.brood>frame?1.2:1)*(a.mat?.8:1)*(a.frz?.3:1)*(a.sp?SPZ[a.sp].spd:1)*(a.mut==='runner'?2:1)*(a.sp==='bloat'&&a.mut==='runner'&&!inside(a.x,a.y)?1.8:1)}
+function tf(z){return (z&&z.brood>frame?.75:1)*(z&&z.mat?.45:1)*(z&&z.sp?SPZ[z.sp].tf:1)*(z&&z.mut==='brute'?.3:1)*(z&&z.sp==='husk'&&z.mut==='brute'?.4:1)}
+function spLog(s,a){var d=gameDays();if(spLast[s]!==undefined&&d-spLast[s]<3)return;spLast[s]=d;var c=nearCity(a.x,a.y);
+log({bloat:'Zombies caught in floodwater near '+c+' are bloating and floating with the current.',glow:'Zombies wandering the fallout near '+c+' are turning into glowing, irradiated ones.',char:'Zombies caught in the wildfire near '+c+' come out charred and half-blind.',husk:'The desert heat near '+c+' is drying zombies into fast, brittle husks.'}[s])}
+function envCheck(a){var wasF=a.frz;a.frz=(a.wt!==undefined&&a.wt<-8);if(a.frz&&!wasF&&!spLast.frz){spLast.frz=1;log('Deep cold is freezing zombies in place. They will thaw when it warms up.')}
+if(a.sp)return;var s=null,w=stormAt(a.x,a.y);
+if(dams.some(function(p){return p.fail===1&&p.w>0&&floodHit(p,a.x,a.y,0)})||(w&&w.s.t.flood&&w.f>.4))s='bloat';
+else if(plants.some(function(p){return inPlume(p,a.x,a.y)}))s='glow';
+else if(w&&w.s.t.burn&&w.f>.4)s='char';
+else if(a.wt>33&&lonOf(a.x)<-100)s='husk';
+if(s&&Math.random()<({bloat:.25,glow:.12,char:.3,husk:.04})[s]*(a.mut?2:1)){a.sp=s;spLog(s,a)}}
+function drift(a){for(var q=0;q<dams.length;q++){var p=dams[q];if(p.fail!==1||p.w<=0||!floodHit(p,a.x,a.y,2))continue;var bk=1,bd=1e9;for(var k=1;k<p.pts.length;k++){var mx2=(p.pts[k-1][0]+p.pts[k][0])/2,my2=(p.pts[k-1][1]+p.pts[k][1])/2,d=(mx2-a.x)*(mx2-a.x)+(my2-a.y)*(my2-a.y);if(d<bd){bd=d;bk=k}}var tx=p.pts[bk][0],ty=p.pts[bk][1],dx=tx-a.x,dy=ty-a.y,dd=Math.sqrt(dx*dx+dy*dy)||1;if(dd<3&&bk<p.pts.length-1){tx=p.pts[bk+1][0];ty=p.pts[bk+1][1];dx=tx-a.x;dy=ty-a.y;dd=Math.sqrt(dx*dx+dy*dy)||1}a.x+=dx/dd*1.1;a.y+=dy/dd*1.1;return true}return false}
+var RB={on:false,n:0,res:0,wq:0,back:0,day:0,bw:0,lock:0};var MU={day:270,on:false,stall:0,wk:-1,inf0:0,seen:{}},screams=[],births=0,mDeaths=0;
+var MUT={runner:{n:'runners',c:'#ff6a3d',w:.7,sz:1.1},brute:{n:'brutes',c:'#7a0f14',w:1,sz:1.6},screamer:{n:'screamers',c:'#9b59d0',w:1,sz:1.15}};
+function upkeep(){leaders.forEach(function(L){if(L.fallen||L.merged)return;var lv=0;Object.keys(L.up).forEach(function(k){lv+=L.up[k]});var cost=8*lv+2*L.camp.pop;if(L.cash>=cost){L.cash-=cost;return}L.cash=0;var own=BLD.filter(function(b){return L.up[b]>0});if(own.length){var b=own[Math.random()*own.length|0];L.up[b]--;lsay(L,'cannot pay this week\'s upkeep. '+CUP.filter(function(q){return q[0]===b})[0][1]+' falls into disrepair and drops to level '+L.up[b]+'.');refreshAll()}})}
+function mutTick(){hotTick();var spd=TOTAL/(+$('gW').value),wk=Math.floor(frame/spd),d=gameDays();if(wk!==MU.wk&&wk>0)upkeep();if(wk!==MU.wk){var tot=rt.bite+rt.scratch+rt.fluid,ni=tot-MU.inf0;MU.inf0=tot;MU.wk=wk;var c=count();if(wk>0&&ni<Math.max(3,c.h*.01))MU.stall++;else MU.stall=0}
+if(!MU.on&&(d>=MU.day||(d>=30&&MU.stall>=8))){MU.on=d;log(d>=MU.day?'The virus is mutating. Freakishly fast, freakishly strong and screaming infected may now appear.':'With few new victims, the virus is adapting. Freakishly fast, freakishly strong and screaming infected may now appear.')}}
+function vi(){return V.inf*(MU.hot?1.75:1)}
+function hotTick(){var spd=TOTAL/(+$('gW').value),wk=Math.floor(frame/spd),d=gameDays();if(MU.lw===wk)return;MU.lw=wk;var cc=count(),ratio=(cc.z+cc.i)/Math.max(1,cc.h);if(!MU.hot){if(wk>=10&&!RB.on&&ratio<.03&&MU.stall>=1)MU.dz=(MU.dz||0)+1;else MU.dz=0;if(MU.dz>=3&&wk>=(MU.cool||0)){MU.hot=d;MU.hw=wk;MU.dz=0;MU.hn=(MU.hn||0)+1;if(!MU.on)MU.on=d;log('The virus is losing ground and mutates early into a hot strain. It spreads faster and turns people sooner, but it often kills its host outright. Freakish mutations become more common.')}}else if(ratio>=.08||wk-MU.hw>=6){MU.hot=0;MU.cool=wk+6+2*(MU.hn||0)+(Math.random()*4|0);log('The hot strain burns itself out. The virus settles back down.')}rbTick(wk,cc);hopTick(wk,d);craftTick(d)}
+function rbTick(wk,cc){var losing=(cc.z+cc.i)<Math.max(5,cc.h*.01);
+if(RB.lock){if(wk<RB.lock){var sw=0;camps.forEach(function(c){if(c.pop<=0)return;agents.forEach(function(a){if(a.cp===c&&a.t==='i'&&Math.random()<.6){a.cp=null;c.pop--;sw++;var an=Math.random()*6.283;if(c.boat){var lp2=rp(c.x,c.y,70);a.x=a.ox=lp2[0];a.y=a.oy=lp2[1]}else{a.x=Math.max(2,Math.min(W-2,c.x+Math.cos(an)*(c.r+30)));a.y=Math.max(2,Math.min(H-2,c.y+Math.sin(an)*(c.r+30)))}}})});if(sw)log('Lockdown screening finds '+pl(sw,'infected resident')+' and moves them outside the walls before they turn.')}else{RB.lock=0;log('The lockdown lifts. Camp gates reopen.');refreshAll()}}
+
+if(!RB.on){if(losing&&!MU.hot&&wk>=8&&cc.h>0)RB.wq++;else RB.wq=0;if(RB.wq>=4)startRebuild('The infected have been scarce for a month.');return}
+if((cc.z+cc.i)>Math.max(20,cc.h*.04)){RB.bw++;if(RB.bw>=2){RB.on=false;RB.back++;RB.wq=0;RB.bw=0;RB.lock=wk+4;log('THE INFECTION IS BACK. '+fmt((cc.z+cc.i)*per)+' infected and zombies are loose again. The rebuild phase is over and the outbreak phase resumes. Every camp goes into lockdown for 4 weeks: gates close and residents are screened for infection.');refreshAll();return}}else RB.bw=0;
+RB.vl=(RB.vl||0)*.85;if(Math.random()<Math.min(.2,RB.vl*.02)){var cc2=USC[Math.random()*USC.length|0],gn=8+(Math.random()*9|0);for(var g=0;g<gn;g++){var gp=rp(mx(cc2[1]),my(cc2[2]),22),nz=mk('z',gp[0],gp[1]);nz.ss=V.sp;nz.sd=V.dc;nz.za=0;mutate(nz);nz.ox=nz.x;nz.oy=nz.y;agents.push(nz)}log('Careless rebuilding has let the virus spread: a pack of '+gn+' infected breaks out of an uncleared part of '+cc2[0]+'.')}
+camps.forEach(function(c){if(c.pop>0)rbCamp(c)});refreshAll()}
+function startRebuild(why){if(RB.on)return;RB.on=true;RB.n++;RB.day=gameDays();RB.wq=0;RB.bw=0;log('REBUILD PHASE BEGINS. '+why+' Survivors start over: camps can expand past their walls, reclaim towns and grow again. New rebuilding orders are in each camp\'s menu. Careless camps can bring the infection back.');refreshAll()}
+function rbCouncil(c){var p=c.ld.pol,zn=zNear(c,150),recent=c.rz&&frame-c.rz<TOTAL/(+$('gW').value)*6;p.settle=(zn>0||recent)?'walls':((c.food<c.f0*.5||c.fu<c.fu0*.4)?'reclaim':'expand');p.dead=c.fu>c.fu0*.35?'burn':'bury';p.test=recent?'quarantine':'check';p.water=c.fu>c.fu0*.3?'boil':'river'}
+function rbCamp(c){var L=c.ld;if(L&&L.auto)rbCouncil(c);var P=L?L.pol:(c.np=c.np||{settle:Math.random()<.5?'walls':'expand',dead:Math.random()<.5?'bury':'burn',test:Math.random()<.3?'quarantine':'check',water:Math.random()<.7?'boil':'river'});
+var rs={dead:0,test:0,water:0,settle:0};if(P.dead==='burn'){if(c.fu>c.fu0*.04)c.fu-=c.fu0*.04;else rs.dead=.015}else rs.dead=P.dead==='bury'?.015:.06;
+rs.test={quarantine:0,check:.02,none:.05}[P.test]||0;if(P.water==='boil'&&c.fu>c.fu0*.03)c.fu-=c.fu0*.03;else rs.water=.02+(IF.plumb<50?.03:0);rs.settle={walls:0,expand:.02,reclaim:.04}[P.settle]||0;
+var sum=rs.dead+rs.test+rs.water+rs.settle,tot=sum*(.5+c.pop/Math.max(1,c.cap))*(1+Math.min(10,RB.vl||0)*.05),pg=1;if(!c.cap0)c.cap0=c.cap;
+if(P.settle==='expand'){pg=3;if(c.cap<c.cap0*1.6)c.cap++;c.food=Math.min(c.f0,c.food+c.f0*.05);IF.roads=Math.min(100,IF.roads+.15);IF.grid=Math.min(100,IF.grid+.15)}
+else if(P.settle==='reclaim'){pg=2;if(L)L.cash+=60;c.food=Math.min(c.f0,c.food+c.f0*.06);c.fu=Math.min(c.fu0,c.fu+c.fu0*.06);c.am=Math.min(c.am0,c.am+c.am0*.06);IF.build=Math.min(100,IF.build+.2)}
+var nw=P.test==='none'?1+(Math.random()*2|0):P.test==='check'?(Math.random()<.5?1:0):0;if(nw&&c.pop<c.cap&&c.food>c.f0*.3)addRes(c,nw,.1);
+var was=c.rb||0;c.rb=Math.min(100,was+pg*(c.food>c.f0*.3?1:.5));if(L&&was<100&&c.rb>=100)lsay(L,'has rebuilt into a working town, with homes, fields and a market.');else if(L&&was<50&&c.rb>=50)lsay(L,'is halfway rebuilt. Families are moving into houses outside the old walls.');
+if(sum>0&&Math.random()<tot){var r=Math.random()*sum,cause='dead';for(var k2 in rs){if(r<rs[k2]){cause=k2;break}r-=rs[k2]}resurge(c,cause,P)}}
+function resurge(c,cause,P){var L=c.ld,res=camRes(c);if(!res.length)return;var n=Math.min(res.length,1+(Math.random()*3|0));RB.res++;RB.vl=(RB.vl||0)+1;c.rz=frame;
+for(var i=0;i<n;i++){var v=res[Math.random()*res.length|0];if(v.t==='h'||v.t==='a')infect(v,cause==='settle'?'bite':'fluid')}
+if(cause==='settle'){var gn=4+(Math.random()*6|0);for(var g=0;g<gn;g++){var q=rp(c.x,c.y,70),z=mk('z',q[0],q[1]);z.ss=V.sp;z.sd=V.dc;z.za=0;z.ox=z.x;z.oy=z.y;z.tx=c.x;z.ty=c.y;z.tt=300;agents.push(z)}}
+var msg={dead:'bodies that were never burned spread the infection again',test:'a newcomer who slipped through testing was carrying the virus',water:'contaminated water carries the virus back into the camp',settle:P.settle==='reclaim'?'reclaimers break into a nest of dormant infected':'settlers outside the walls stumble onto a pocket of infected'}[cause];
+if(L)lsay(L,'RESURGENCE: '+msg+'. '+pl(n,'resident')+' infected.');else log('Resurgence near '+nearCity(c.x,c.y)+': '+msg+'.')}
+function rbSum(){if(!RB.n)return '';var full=camps.filter(function(q){return (q.rb||0)>=100}).length;return '<br>'+(RB.on?'Rebuilding since day '+Math.round(RB.day):'The infection came back '+pl(RB.back,'time')+' after rebuilding began')+'. '+pl(RB.res,'resurgence')+', '+pl(full,'camp')+' fully rebuilt.'}
+var SH={},SHcd=0,AN={inf:0,by:{}},flocks=[];
+var SPEC={rat:{n:'gnawers',d0:60,msg:'The virus has jumped to rats. Gnawers, swarms of infected rats, are chewing into camp food stores. Traps and sealed stores will help.'},dog:{n:'rot hounds',d0:90,msg:'The virus has jumped to dogs. Rot hounds, packs of fast infected dogs, are roaming the roads and hunting expeditions and caravans. Armed escorts will help.'},bird:{n:'carrion flocks',d0:120,msg:'The virus has jumped to birds. Carrion flocks feed on the dead and carry the virus over walls and out to sea, worst during spring and fall migration. Netting will help.'},seal:{n:'selkies',d0:150,msg:'The virus has jumped to seals and sea lions. Selkies look like ordinary seals until they haul out onto a boat, and the catch may carry the virus too. Deck watches and cooking the catch will help.'}};
+function hopTick(wk,d){var keys=Object.keys(SPEC).filter(function(k){return !SH[k]&&d>=SPEC[k].d0});if(keys.length&&wk>=SHcd){var p=.05+(MU.stall>=2?.1:0)+(RB.on?.06:0)+(MU.hot?.08:0);if(Math.random()<p){var k=keys[Math.random()*keys.length|0];if(!(k==='seal'&&!camps.some(function(c){return c.boat})&&Math.random()<.7)){SH[k]=d;SHcd=wk+4;log('SPECIES JUMP: '+SPEC[k].msg);refreshAll()}}}
+if(SH.dog&&Math.random()<.5){var n2=1+(Math.random()<.4?1:0);for(var q=0;q<n2;q++){var cp2=hp(1),gn=3+(Math.random()*4|0);for(var g=0;g<gn;g++){var dp=rp(cp2[0],cp2[1],8),dz=mk('z',dp[0],dp[1]);dz.ss=V.sp;dz.sd=V.dc;dz.za=0;dz.sp='dog';dz.ox=dz.x;dz.oy=dz.y;agents.push(dz)}}}
+if(Object.keys(SH).length)camps.forEach(function(c){if(c.pop>0)animalCamp(c)})}
+function anCouncil(c){var p=c.ld.pol,ca=c.ld.cash;p.pest=SH.rat&&ca>80?'traps':'none';p.nets=SH.bird&&ca>120?'nets':'none';p.escort=SH.dog&&c.am>40?'escort':'none';p.watch=SH.seal&&c.boat&&c.am>30?'watch':'none';p.sea=!SH.seal?'fish':(c.fu>c.fu0*.4?'cook':(c.food>c.f0*.5?'nofish':'fish'))}
+function seaPol(c){return c.ld?c.ld.pol.sea:(c.ap?c.ap.sea:'fish')}
+function animalCamp(c){var L=c.ld;if(L&&L.auto)anCouncil(c);var P=L?L.pol:(c.ap=c.ap||{pest:Math.random()<.5?'traps':'none',nets:Math.random()<.4?'nets':'none',escort:'none',sea:Math.random()<.5?'cook':'fish',watch:Math.random()<.5?'watch':'none'});var hits=[];
+if(SH.rat){if(P.pest==='traps'&&L)L.cash=Math.max(0,L.cash-10);var rr=.025*(P.pest==='traps'?.3:1)*(1+(1-IF.cold/100)*.6)*(.5+c.pop/Math.max(1,c.cap))*(RB.on&&P.dead==='leave'?2:1)*(c.boat?.5:1);if(Math.random()<rr){hits.push(['rat','fluid','gnawers chewed into the food stores']);c.ratT=frame}}
+if(SH.bird){if(P.nets==='nets'&&L)L.cash=Math.max(0,L.cash-15);var m=gDate().getMonth(),mig=((m>=2&&m<=4)||(m>=8&&m<=10))?2:1;if(Math.random()<.018*mig*(P.nets==='nets'?.25:1))hits.push(['bird','fluid','a carrion flock settles over the camp and fouls it'])}
+if(c.boat&&P.sea==='cook')c.fu=Math.max(0,c.fu-c.fu0*.03);
+if(SH.seal&&c.boat){var wt=P.watch==='watch'&&c.am>=4;if(wt)c.am-=4;if(Math.random()<.08*(wt?.3:1))hits.push(['seal','bite','selkies haul out onto the boats']);if(P.sea==='fish'&&Math.random()<.06)hits.push(['seal','fluid','the catch carried the virus from the selkies'])}
+hits.forEach(function(h){var res=camRes(c).filter(function(a){return a.t==='h'||a.t==='a'});if(!res.length)return;var n=Math.min(res.length,1+(Math.random()<.4?1:0)),caught=0,dp=L?.5+.15*L.up.clinic:.4;for(var i=0;i<n;i++){var v=res[Math.random()*res.length|0];if(v.t!=='h'&&v.t!=='a')continue;infect(v,h[1]);if(v.t==='i'&&Math.random()<dp){caught++;v.cp=null;c.pop--;var ip=c.boat?rp(c.x,c.y,70):rp(c.x,c.y,c.r+40);v.x=v.ox=ip[0];v.y=v.oy=ip[1]}}AN.inf+=n;AN.by[h[0]]=(AN.by[h[0]]||0)+n;if(L)lsay(L,h[2]+'. '+pl(n,'resident')+' infected'+(caught?', '+caught+' caught and isolated outside the camp before turning.':'.'))})}
+function mutate(z){if(!MU.on||z.t!=='z')return;var mo=(gameDays()-MU.on)/30,p=Math.min(.15,.04+.015*mo)*(MU.stall>=4?1.5:1)*(MU.hot?2:1);if(Math.random()>=p)return;var r=Math.random();z.mut=r<.45?'runner':r<.75?'brute':'screamer';z.dorm=0;
+if(!MU.seen[z.mut]){MU.seen[z.mut]=1;log({runner:'A freakishly fast infected, a runner, has been seen near ',brute:'A freakishly strong infected, a brute, has been seen near ',screamer:'An infected that screams to call others, a screamer, has been seen near '}[z.mut]+nearCity(z.x,z.y)+'.')}}
+function scream(a,h){if((a.scd||0)>frame)return;a.scd=frame+300;screams.push({x:a.x,y:a.y,l:40});var SR=a.sp==='bloat'?440:a.sp==='husk'?400:220;if(a.sp==='char')clouds.push({x:a.x,y:a.y,r:35,l:600,L:600,k:'smoke'});if(a.sp==='bloat')clouds.push({x:a.x,y:a.y,r:45,l:700,L:700,k:'fog'});if(a.sp==='glow')camps.forEach(function(c){var dx=c.x-a.x,dy=c.y-a.y;if(dx*dx+dy*dy<80*80){c.nz=Math.min(100,c.nz+35);if(c.ld&&frame-(c.bcl||-1e9)>1500){c.bcl=frame;lsay(c.ld,'a beacon\'s scream lights up the camp. Every zombie nearby can find it now.')}}});gscan(gz,a.x,a.y,SR,function(b){if(b.t!=='z'||b===a)return;var dx=b.x-a.x,dy=b.y-a.y;if(dx*dx+dy*dy<SR*SR){b.dorm=0;b.tx=h.x;b.ty=h.y;b.tt=400}})}
+function pregRate(a){var c=a.cp;if(!c)return .005;if(c.food<c.f0*.5||(a.ag||0)>.4)return 0;return RB.on?.08:.05}
+function pregTick(a){var d=gameDays();if(a.preg){if(d>=a.preg&&a.t!=='i')birth(a);return}if(a.baby||a.t!=='h'&&a.t!=='a')return;var spd=TOTAL/(+$('gW').value)/7;if(Math.random()<pregRate(a)/365*8/spd)a.preg=d+270}
+function birth(a){a.preg=0;var c=a.cp,cl=c&&c.ld?c.ld.up.clinic:0,md=c?Math.max(.002,.01-.003*cl):.02,bs=c?Math.min(.99,.95+.01*cl):.75;births++;
+if(Math.random()<bs){var b=mk('h',a.x+1.5,a.y+1.5);b.ox=b.x;b.oy=b.y;b.baby=gameDays();b.mom=a;b.hun=0;if(c){b.cp=c;c.pop++}agents.push(b);if(c&&c.ld)lsay(c.ld,'a baby is born.')}else if(c&&c.ld)lsay(c.ld,'a baby is stillborn.');
+if(Math.random()<md){mDeaths++;die(a,'birth')}}
+function babyTick(a){if(a.cp)return;var m=a.mom;if(m&&(m.t==='h'||m.t==='a')){a.x=m.x+1.5;a.y=m.y+1.5;if(m.cp&&!a.cp){a.cp=m.cp;m.cp.pop++}return}
+var nb=null;gscan(gh,a.x,a.y,30,function(b){if(!nb&&!b.baby&&b!==a)nb=b});if(nb)a.mom=nb;else die(a,'starve')}
+var MPX=3.5,TRM=400,CID=0,caravans=[],trades={ok:0,lost:0,col:0},RES=[['food','f0','food'],['w','w0','water'],['fu','fu0','fuel'],['ab','ab0','antibiotics'],['am','am0','ammo']];
+function miles(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.round(Math.sqrt(dx*dx+dy*dy)*MPX)}
+function campName(c){return c.ld?c.ld.name+'\'s '+((c.col||1)>1?'colony':'camp'):((c.col||1)>1?'a colony':'a camp')+' near '+nearCity(c.x,c.y)}
+function lowFrac(c){return Math.min(c.food/c.f0,c.w/c.w0,c.fu/c.fu0)}
+function formColony(a,b){if(a.boat||b.boat||a===b||camps.indexOf(a)<0||camps.indexOf(b)<0)return;var pa=a.pop+1,pb=b.pop+1,nx=(a.x*pa+b.x*pb)/(pa+pb),ny=(a.y*pa+b.y*pb)/(pa+pb);if(inside(nx,ny)){a.x=nx;a.y=ny}
+a.col=(a.col||1)+(b.col||1);a.r=20*Math.sqrt(a.col);a.cap+=b.cap;['food','w','fu','ab','am','f0','w0','fu0','ab0','am0'].forEach(function(k){a[k]+=b[k]});a.nz=Math.max(a.nz,b.nz);a.dry=0;
+var La=a.ld,Lb=b.ld;if(!La&&Lb){a.ld=Lb;La=Lb;Lb=null}
+if(La&&Lb){Object.keys(La.up).forEach(function(k){La.up[k]=Math.max(La.up[k],Lb.up[k])});La.cash+=Lb.cash;Lb.cash=0;Lb.merged=La.name;Lb.camp=a;Lb.prop=null}
+if(La){La.camp=a;La.prop=null}
+agents.forEach(function(z){if(z.cp===b||z.cp===a){z.cp=a;var q=rp(a.x,a.y,a.r*.55);z.x=z.ox=q[0];z.y=z.oy=q[1]}});
+a.pop+=b.pop;b.pop=0;b.into=a;camps.splice(camps.indexOf(b),1);trades.col++;
+caravans.forEach(function(v){if(v.to===b)v.to=a;if(v.from===b)v.from=a});
+log((La?campName(a):'Camps near '+nearCity(a.x,a.y))+' now '+(La?'unites':'unite')+' '+a.col+' camps into one colony of '+a.pop+' people.');refreshAll()}
+function colonyPropose(L,o){var c=L.camp;if(c.boat||o.boat){lsay(L,'cannot form a colony while one of the camps lives on boats.');return}if(camps.indexOf(o)<0||miles(c,o)>100||(c.col||1)+(o.col||1)>4)return;
+if(o.ld){if(o.ld.prop===c)formColony(o,c);else{L.prop=o;lsay(L,'proposes a colony to '+campName(o)+'. '+o.ld.name+' must accept it from their camp card.')}return}
+var pressure=zNear(o,120)>=6||lowFrac(o)<.35;if(o.pop<=c.pop*1.5||pressure)formColony(c,o);else lsay(L,campName(o)+' turns down the offer to form a colony.')}
+function send(from,to,res,amt){var zc=0;for(var k=1;k<=5;k++){var x=from.x+(to.x-from.x)*k/6,y=from.y+(to.y-from.y)*k/6;gscan(gz,x,y,15,function(z){if(z.t==='z'&&!z.dorm)zc++})}
+var brg=SITES.some(function(q){if(q.k!=='bridge'||!q.down)return false;var vx=to.x-from.x,vy=to.y-from.y,L2=vx*vx+vy*vy||1,tt=Math.max(0,Math.min(1,((q.x-from.x)*vx+(q.y-from.y)*vy)/L2)),px=from.x+vx*tt-q.x,py=from.y+vy*tt-q.y;return px*px+py*py<225});var pl2=Math.min(.7,(brg?.2:0)+zc*.03+(1-IF.roads/100)*.08+(1-IF.gps/100)*.06+(SH.dog?((from.ld&&from.ld.pol.escort==='escort')?.02:.08):0));caravans.push({from:from,to:to,res:res,amt:amt,x:from.x,y:from.y,d0:Math.sqrt((to.x-from.x)*(to.x-from.x)+(to.y-from.y)*(to.y-from.y)),lost:Math.random()<pl2,lx:.2+Math.random()*.6})}
+function tradeTick(c){var pol=c.ld?c.ld.pol.trade:'barter';if(pol==='none'||c.pop<=0||(c.tcd||0)>frame)return;
+var fs=RES.map(function(r){return[r[0],c[r[0]]/Math.max(1,c[r[1]]),r]}).sort(function(x,y){return x[1]-y[1]}),sur=fs[fs.length-1],need=null,parts=[];
+for(var ni=0;ni<fs.length-1&&!parts.length;ni++){if(fs[ni][1]>=.6)break;need=fs[ni];parts=camps.filter(function(o){return o!==c&&o.pop>0&&miles(c,o)<=TRM*((c.ld&&c.ld.up.gen)?1:(.45+.55*IF.comm/100))&&o[need[0]]/Math.max(1,o[need[2][1]])>.65})}if(!parts.length)return;
+parts.sort(function(a,b){return miles(c,a)-miles(c,b)});var o=parts[0],oN=o[sur[0]]/Math.max(1,o[sur[2][1]]);c.tcd=frame+Math.floor(TOTAL/(+$('gW').value)*.6);
+if(sur[1]>.6&&oN<.7){var gA=c[sur[2][1]]*.12,gB=o[need[2][1]]*.12;c[sur[0]]-=gA;o[need[0]]-=gB;send(c,o,sur[0],gA);send(o,c,need[0],gB);
+ if(c.ld||o.ld)log((c.ld?campName(c):campName(c).charAt(0).toUpperCase()+campName(c).slice(1))+' trades '+Math.round(gA)+' '+sur[2][2]+' with '+campName(o)+' for '+Math.round(gB)+' '+need[2][2]+'. Caravans are on the road.')}
+else if(pol==='auto'&&c.ld&&c.ld.cash>=150){var gB2=o[need[2][1]]*.12;c.ld.cash-=150;o[need[0]]-=gB2;send(o,c,need[0],gB2);lsay(c.ld,'buys '+Math.round(gB2)+' '+need[2][2]+' from '+campName(o)+' for 150 credits. A caravan is on the way.')}}
+function caravanTick(){var sp=.3*(.4+.6*IF.roads/100);caravans=caravans.filter(function(v){var t=v.to.into||v.to;while(t.into)t=t.into;v.to=t;var dx=t.x-v.x,dy=t.y-v.y,d=Math.sqrt(dx*dx+dy*dy)||1;
+if(v.lost&&1-d/Math.max(1,v.d0)>=v.lx){trades.lost++;if(v.from.ld||t.ld)log('A caravan carrying '+RES.filter(function(r){return r[0]===v.res})[0][2]+' to '+campName(t)+' is overrun near '+nearCity(v.x,v.y)+'.');return false}
+if(d<t.r||camps.indexOf(t)<0){if(camps.indexOf(t)>=0&&t.pop>0){var r=RES.filter(function(q){return q[0]===v.res})[0];t[v.res]=Math.min(t[r[1]],t[v.res]+v.amt);trades.ok++}return false}
+v.x+=dx/d*sp;v.y+=dy/d*sp;return true})}
+function drawCaravans(){ctx.save();caravans.forEach(function(v){var t=v.to;ctx.globalAlpha=.35;ctx.strokeStyle='#8a5a2b';ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(v.x,v.y);ctx.lineTo(t.x,t.y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=.95;ctx.fillStyle='#8a5a2b';ctx.fillRect(v.x-2,v.y-2,4,4)});ctx.restore()}
+var quiet=0,lastH=1e9,pendCol=[];
+function nearCity(x,y){var b=USC[0],bd=1e9;USC.forEach(function(c){var dx=mx(c[1])-x,dy=my(c[2])-y,d=dx*dx+dy*dy;if(d<bd){bd=d;b=c}});return b[0]}
+var rC=0,rI=0,BLD=['walls','armory','farm','water','clinic','gen'];
+function raid(wkN){var tg=null;
+if(Math.random()<.3){var sites=plants.filter(function(p){return !p.melt}).map(function(p){return{k:'plant',o:p,x:p.x,y:p.y,n:'the '+p.n}}).concat(dams.filter(function(d){return !d.fail}).map(function(d){return{k:'dam',o:d,x:d.x,y:d.y,n:'the '+d.n}}));
+ if(sites.length&&Math.random()<.6)tg=sites[Math.random()*sites.length|0];else{var cc=USC[Math.random()*USC.length|0];tg={k:'city',x:mx(cc[1]),y:my(cc[2]),n:cc[0]}}}
+if(!tg){var tot=0,ws=camps.map(function(c){var w=c.pop>0?(c.ld?3:1)*(1+c.nz/50):0;tot+=w;return w});if(!tot)return;var r=Math.random()*tot,c=camps[0];for(var i=0;i<camps.length;i++){r-=ws[i];if(r<=0){c=camps[i];break}}tg={k:'camp',o:c,x:c.x,y:c.y,n:c.ld?c.ld.name+'\'s camp':'a camp near '+nearCity(c.x,c.y)}}
+tg.hits=0;if(tg.k==='camp')rC++;else rI++;
+var n=6+Math.floor(wkN*8)+(Math.random()*6|0),ang=Math.random()*6.283,k=0;for(var j=0;j<n;j++){var d=70+Math.random()*30,a2=ang+(Math.random()-.5)*.6,x=tg.x+Math.cos(a2)*d,y=tg.y+Math.sin(a2)*d;if(!inside(x,y)){var q=rp(tg.x,tg.y,90);x=q[0];y=q[1]}var z=mk('z',x,y);z.ss=V.sp;z.sd=V.dc;z.za=0;mutate(z);z.ox=x;z.oy=y;z.tx=tg.x;z.ty=tg.y;z.tt=1500;z.rt=tg;agents.push(z);k++}
+log((tg.k==='camp'&&tg.o.ld?'Raid warning: a':'A')+' horde of '+k+' zombies is heading for '+tg.n+'.')}
+function raidHit(t){t.hits++;var first=t.hits===1;
+if(t.k==='plant'){t.o.m=Math.max(0,t.o.m-1.5);if(first)log('A horde overruns '+t.n+'. Maintenance is falling.')}
+else if(t.k==='dam'){t.o.i=Math.max(0,t.o.i-1.5);if(first)log('A horde overruns '+t.n+'. The dam is being damaged.')}
+else if(t.k==='city'){IF.grid=Math.max(0,IF.grid-.4);IF.roads=Math.max(0,IF.roads-.25);IF.build=Math.max(0,IF.build-.25);if(first)log('A horde tears through '+t.n+', damaging power lines, roads and buildings.')}
+else{var c=t.o,L=c.ld,f=1-.25*(L?L.up.walls:0);c.food=Math.max(0,c.food-c.f0*.015*f);c.w=Math.max(0,c.w-c.w0*.015*f);c.fu=Math.max(0,c.fu-c.fu0*.015*f);
+ if(first)log('A horde breaks into '+t.n+' and destroys supplies.');
+ if(L&&Math.random()<.06){var own=BLD.filter(function(b){return L.up[b]>0});if(own.length){var b=(L.up.walls>0&&Math.random()<.5)?'walls':own[Math.random()*own.length|0];L.up[b]--;var nm=CUP.filter(function(k){return k[0]===b})[0][1];lsay(L,'the horde wrecks part of the camp. '+nm+' drops to level '+L.up[b]+'.');refreshAll()}}}}
+function step(){
+frame++;var pB=+$('pB').value/100,pS=+$('pS').value/100,zs0=+$('zS').value/100*1.3,zs=zs0,sight=150*(1-(+$('zB').value)/100);hr=+$('zH').value;hd=+$('zD').value/100;wr=+$('wI').value/100*.0001;lethal=+$('dL').value;pW=+$('pW').value/100;pN=+$('pN').value/100*.0001;er=+$('eR').value/100*.002*LSC;dr=+$('dR').value/100*.0006;hbase=+$('hB').value/100;hsens=+$('hS').value/100;fdr=+$('fD').value/100*.0004;jw=+$('jW').value;ndsc=+$('nD').value/100;idr=+$('iD').value/100*.003*LSC;rs=+$('rS').value/100*($('cR').checked?.5:1);var hs0=1.15*(.7+.3*IF.roads/100),hs=hs0;
+var turned=0;for(var q=0;q<agents.length;q++){agents[q].ox=agents[q].x;agents[q].oy=agents[q].y}pendCol=[];campTick();pendCol.forEach(function(m){formColony(m[0],m[1])});caravanTick();mutTick();screams=screams.filter(function(q){return --q.l>0});
+var wfA=TOTAL/(+$('gW').value),zA=+$('zA').value;if(zA&&Math.random()<zA*(RB.on?.25:1)*(1+1*frame/TOTAL)*Math.max(.6,Math.min(1,lastH/Math.max(1,+$('nH').value)))/6/wfA){var cc=USC[Math.random()*USC.length|0],gn=4+(Math.random()*5|0);for(var g=0;g<gn;g++){var gp=rp(mx(cc[1]),my(cc[2]),22),nz2=mk('z',gp[0],gp[1]);nz2.ss=V.sp;nz2.sd=V.dc;nz2.za=0;mutate(nz2);nz2.ox=nz2.x;nz2.oy=nz2.y;agents.push(nz2)}log('A group of '+gn+' zombies wanders in near '+cc[0]+'.')}
+var rA=+$('rA').value,wkN=frame/wfA;if(rA&&camps.length&&Math.random()<rA*(1+1.5*frame/TOTAL)/wfA)raid(frame/TOTAL);gbuild();weatherTick();
+for(var i=0;i<agents.length;i++){var a=agents[i];if(a.wm===undefined||(frame+i)%8===0){wxCache(a);if(a.t==='z')envCheck(a)}
+ if(a.t==='h'||a.t==='a'){if(a.baby){babyTick(a);continue}if((frame+i)%8===0)pregTick(a);if(a.t==='dead')continue;
+  hs=hs0*(U(a)?1+.08*U(a).spd:1)*(a.wm||1)*(a.preg?.85:1);var z=nearZ(a,a.mil?130:95);
+  a.hun=(a.hun||0)+.0004*(U(a)?1-.12*U(a).end:1)*(a.preg?1.25:1)*(!a.cp&&a.wt<-5?1.3:1);ill(a);if(a.t!=='dead'&&a.hun>1&&Math.random()<(a.hun-1)*.0008)die(a,'starve');if(a.t==='dead')continue;if(a.t==='a'&&a.cd>0)a.cd--;
+  if(a.t==='a'&&z&&a.cd===0&&(!a.cp||!a.cp.ld||a.cp.ld.pol.noise!=='hold'||Math.pow(z.x-a.cp.x,2)+Math.pow(z.y-a.cp.y,2)<Math.pow(a.cp.r+6,2))&&(a.cp?a.cp.am>=1:(a.am===undefined?(a.am=a.mil?50+(Math.random()*40|0):12+(Math.random()*20|0)):a.am)>=1)){var dx=z.x-a.x,dy=z.y-a.y;if(dx*dx+dy*dy<(z.dorm?625:(a.mil?110*110:70*70))){a.cd=a.mil?22:40;if(a.cp){a.cp.am--;a.cp.fire=frame}else a.am--;noise(a.x,a.y,hr*(a.mil?3:2.5));shots.push({x1:a.x,y1:a.y,x2:z.x,y2:z.y,l:6});ix(a,1);ix(z);var hit=Math.random()<((a.mil?.85:.55)+(U(a)?U(a).aim*.08:0))*tf(z)*((clouds.length&&(inCloud(a.x,a.y)||inCloud(z.x,z.y)))?.35:1);if(hit){z.t='dead';z.why='shot';kills++;if(a.mil)mKills++;if(a.real&&a.up){a.kl++;if(a.kl%3===0)a.upp++}if(a===fa)fk++;splash(z)}if(a===fa)dec((hit?'Fires and drops a zombie.':'Fires and misses.')+' The noise draws nearby zombies.');}}
+  var nm=z?'flee':'wander';if(a===fa&&nm!==a.m)dec(z?(a.mil?'Spots a zombie. Holds position and engages.':'Spots a zombie and runs.'):'No zombie in sight. Slows to a walk.');a.m=nm;if(z&&a.mil){var mlx=z.x-a.x,mly=z.y-a.y;if(mlx*mlx+mly*mly<1600)move(a,z.x,z.y,hs,true)}else if(z&&a.real&&a.pl==='hunt'&&a.t==='a'){var hx=z.x-a.x,hy=z.y-a.y;if(hx*hx+hy*hy>2500)move(a,z.x,z.y,hs*.8,false)}else if(z&&!a.hid)move(a,z.x,z.y,hs,true);else seek(a,hs);
+ } else if(a.t==='i'){
+  a.tm--;infSeek(a);if(a.tm<=0&&a.hs&&Math.random()<.4){if(a.cp)log('An infected resident is killed outright by the hot strain before turning.');die(a,'virus');continue}if(a.tm<=0){if(a.cp){a.cp.pop--;breaches++;log('Breach: someone turned inside a camp.')}a.t='z';a.cp=null;a.ss=V.sp;a.sd=V.dc;a.za=0;if(a.pm){a.mat=1;a.mb=frame;a.hx=a.x;a.hy=a.y;a.dorm=0;MAT.n++;EVT.mat=(EVT.mat||0)+1;MAT.live.push(a)}a.preg=0;turned++;if(!a.mat)mutate(a);if(a===fa)dec('Turns into a zombie. This survivor is lost.')}
+ } else if(a.t==='z'){
+  a.za=(a.za||0)+(a.frz?0:(1+Math.max(0,(a.wt||0)-25)/10)*(a.sp?SPZ[a.sp].dec:1)*(a.mat?.4:1));var dk=a.za*dr*(a.sd||1);if(dk>=1){a.t='dead';a.why='rotted away as a zombie';rotted++;continue}zs=zs0*Math.max(.2,1-dk*.8)*(a.ss||1)*(a.wm||1)*((a.wt||10)<0?Math.max(.5,1+a.wt/40):1)*spSpd(a);var sk2=a.dorm&&(frame+i)%4,hz=a.dorm?{n:0}:hordeCalc(a,i);var h=sk2?null:nearest(a,['h','a'],a.dorm?8:sight*(a.ws||1)*(a.sp==='char'?.4:1)*(1-dk*.5)*(1+Math.min(hz.n,15)*.03*hd));if(!h&&!a.dorm){if((frame+i)%3===0)a.lh=heard(a);h=(a.lh&&(a.lh.t==='h'||a.lh.t==='a'))?a.lh:null}if(h&&U(h)&&Math.random()<U(h).stl*.12)h=null;if(a.dorm&&h)a.dorm=0;if(h&&hd&&(frame+i)%10===0)alertH(a,h);if(h&&(a.mut==='screamer'||a.mat))scream(a,h);
+  if(h&&h.cp&&h.cp.boat&&a.sp!=='bloat'&&a.sp!=='dog'&&!a.dorm){var bdx=a.x-h.cp.x,bdy=a.y-h.cp.y;if(bdx*bdx+bdy*bdy<Math.pow(h.cp.r+45,2)&&Math.random()<.0004){a.sp='bloat';if(!h.cp.bw){h.cp.bw=1;var bm='bloated zombies are wading in and floating out toward the boats.';if(h.cp.ld)lsay(h.cp.ld,bm);else log('Near '+nearCity(h.cp.x,h.cp.y)+', '+bm)}}}if(a.mat&&h&&Math.pow(h.x-a.hx,2)+Math.pow(h.y-a.hy,2)>70*70)h=null;var hold=h?holdOff(a,h.cp,zs,i):false;if(h&&!hold){move(a,h.x,h.y,zs,false);var dx2=h.x-a.x,dy2=h.y-a.y;
+   if(dx2*dx2+dy2*dy2<64){ix(a);ix(h);if(a.mut==='brute'&&h.cp&&h.cp.ld&&h.cp.ld.up.walls>0&&Math.random()<(a.sp==='char'?.03:.01)){var LB=h.cp.ld;LB.up.walls--;lsay(LB,(a.sp==='char'?'a kiln burns':'a brute smashes')+' through the walls. Walls drop to level '+LB.up.walls+'.');refreshAll()}
+ if(h.cp&&Math.random()<(.04+(h.cp.ld?.04*h.cp.ld.up.walls:0)+(h.cp.wp?.05*Math.min(1,h.cp.wp/Math.max(1,h.cp.pop)):0))*(a.mut==='brute'?.2:1)){a.t='dead';a.why='killed by camp residents';kills++;continue}var wm=(h.cp&&h.cp.ld)?1-.25*h.cp.ld.up.walls:1;if(Math.random()<pB*vi()*.05*wm*(a.mut==='brute'?1.5:1))infect(h,'bite');else if(Math.random()<pS*vi()*.05*wm)infect(h,'scratch');else if(Math.random()<pW*.2)sicken(h,'wound')}}
+  else if(hold){}else if(a.tt>0&&holdOff(a,ttCamp(a),zs,i)){a.tt--}else if(a.tt>0){a.tt--;var ex=a.tx-a.x,ey=a.ty-a.y;if(ex*ex+ey*ey<100)a.tt=0;else move(a,a.tx,a.ty,zs*.8,false)}else if(!a.dorm)hw(a,zs);
+  if(a.sp==='bloat')drift(a);if(a.sp&&a.mut)hybridTick(a,i);if(a.mat)matTick(a,i);if(a.sp==='glow'&&(frame+i)%8===0)gscan(gh,a.x,a.y,12,function(b){var dx=b.x-a.x,dy=b.y-a.y;if(dx*dx+dy*dy<144&&Math.random()<.05)sicken(b,'radiation')});
+  if(a.rt){var rx=a.x-a.rt.x,ry=a.y-a.rt.y;if(rx*rx+ry*ry<(a.rt.k==='camp'?a.rt.o.r*a.rt.o.r:625)){raidHit(a.rt);a.rt=null}}
+ }
+ if(a.cp){var cdx=a.x-a.cp.x,cdy=a.y-a.cp.y;if(cdx*cdx+cdy*cdy>a.cp.r*a.cp.r){a.x=a.ox;a.y=a.oy;a.a+=Math.PI}}
+if(!inside(a.x,a.y)&&!(a.cp&&a.cp.boat)&&!(a.t==='z'&&a.sp==='bloat'&&(a.mut==='brute'||a.mut==='runner'||a.mat||nearBoat(a)))){if(a===fa&&a.m==='flee')dec('Cornered at the edge of the map. Turns back.');a.x=a.ox;a.y=a.oy;a.a+=Math.PI/2+Math.random()*Math.PI}
+}
+agents=agents.filter(function(a){return a.t!=='dead'});
+if(turned&&frame%10===0)log(turned+' infected turned.');
+var c=count();lastH=c.h;
+if(frame%12===0)hist.push([c.h,c.i,c.z]);
+if(!over&&c.h===0){over=true;end('The living are gone.<br>Zombies win after '+Math.round(gameDays())+' game days.');log('Last survivor lost.')}
+else if(!over&&c.i+c.z===0&&!zA&&!RB.on){log('Every zombie is down.');startRebuild('Every zombie on the map is down.')}
+else if(c.i+c.z===0){if(!quiet){quiet=1;log('Every zombie on the map is down, for now. More may wander in.')}}else quiet=0;
+}
+function count(){var h=0,i=0,z=0;for(var k=0;k<agents.length;k++){var t=agents[k].t;if(t==='h'||t==='a')h++;else if(t==='i')i++;else z++}return{h:h,i:i,z:z}}
+function end(msg){var b=$('banner');b.innerHTML=msg;b.style.display='flex'}
+function draw(){var sc=cv.width/W;ctx.setTransform(sc,0,0,sc,0,0);
+drawMap();ctx.lineWidth=1;
+drawSeason();drawLife();drawCamps();drawInfra();drawCaravans();screams.forEach(function(q){ctx.globalAlpha=q.l/40*.5;ctx.strokeStyle='#9b59d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q.x,q.y,220*(1-q.l/40)+10,0,6.283);ctx.stroke();ctx.lineWidth=1;ctx.globalAlpha=1});if($('vW').checked)drawWeather();var sv=$('vS').checked,sz=$('vZ').checked;var col={m:'#4f9a36',h:css('--human'),a:css('--armed'),i:css('--inf'),z:css('--zomb')};
+for(var i=0;i<agents.length;i++){var a=agents[i];if(!sv&&(a.t==='h'||a.t==='a')&&!a.real&&a!==fa)continue;if(!sz&&(a.t==='z'||a.t==='i'))continue;ctx.globalAlpha=a.t==='z'?Math.max(.3,1-(a.za||0)*dr*(a.sd||1)*.7):1;ctx.fillStyle=(a.mil&&a.t==='a')?col.m:col[a.t];if(a.t==='z'&&a.mat){glyph(ctx,'mat_'+(a.sp||'base'),a.x,a.y,0,1.15)}else if(a.t==='z'&&a.sp&&a.mut&&HYB[a.sp+'_'+a.mut]){glyph(ctx,HYB[a.sp+'_'+a.mut].g,a.x,a.y,a.a||0,a.mut==='brute'?1.25:1)}else if(a.t==='z'&&a.sp==='dog'){glyph(ctx,'dog',a.x,a.y,a.a||0)}else if(a.t==='z'&&a.mut){var M=MUT[a.mut],km=M.sz*(a.sp==='bloat'&&a.mut==='brute'?1.6:1);ctx.fillStyle=M.c;ctx.beginPath();ctx.moveTo(a.x,a.y-3.8*km);ctx.lineTo(a.x+3.3*km*M.w,a.y+2.4*km);ctx.lineTo(a.x-3.3*km*M.w,a.y+2.4*km);ctx.closePath();ctx.fill();ctx.strokeStyle=a.sp?SPZ[a.sp].c:css('--ink');ctx.lineWidth=a.sp?1.8:.8;ctx.stroke();ctx.lineWidth=1}else if(a.baby){ctx.beginPath();ctx.arc(a.x,a.y,1.3,0,6.283);ctx.fill()}else if(a.t==='z'){var Z=a.sp?SPZ[a.sp]:null,k=Z?Z.sz:1;if(Z){ctx.fillStyle=Z.c;if(a.sp==='glow'){var ga=ctx.globalAlpha;ctx.globalAlpha=ga*.25;ctx.beginPath();ctx.arc(a.x,a.y,6,0,6.283);ctx.fill();ctx.globalAlpha=ga}}ctx.beginPath();ctx.moveTo(a.x,a.y-3.6*k);ctx.lineTo(a.x+3.3*k,a.y+2.4*k);ctx.lineTo(a.x-3.3*k,a.y+2.4*k);ctx.closePath();ctx.fill();if(a.frz){ctx.strokeStyle='#bfe6ff';ctx.lineWidth=1;ctx.stroke()}}else if(a.t==='i'){ctx.beginPath();ctx.moveTo(a.x,a.y-3.2);ctx.lineTo(a.x+3.2,a.y);ctx.lineTo(a.x,a.y+3.2);ctx.lineTo(a.x-3.2,a.y);ctx.closePath();ctx.fill();if(a.hs){ctx.strokeStyle='#ff3b1f';ctx.lineWidth=1.3;ctx.stroke();ctx.lineWidth=1}}else{ctx.beginPath();ctx.arc(a.x,a.y,2.4,0,6.283);ctx.fill()}
+ if(a.t==='a'){ctx.strokeStyle=col.a;ctx.lineWidth=.8;ctx.beginPath();ctx.arc(a.x,a.y,4.2,0,6.283);ctx.stroke();ctx.lineWidth=1}if(a.sk&&a.t!=='z'){ctx.strokeStyle='#9a9a20';ctx.lineWidth=1;ctx.beginPath();ctx.arc(a.x,a.y,3.6,0,6.283);ctx.stroke()}}
+ctx.globalAlpha=1;reals.forEach(function(a){if(a.t==='dead')return;ctx.strokeStyle='#d4a017';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a.x,a.y,9,0,6.283);ctx.stroke();ctx.lineWidth=1;ctx.fillStyle=css('--ink');ctx.font='11px Georgia';ctx.textAlign='center';ctx.fillText(a.name,a.x,a.y-13)});
+ripples.length=0;ctx.globalAlpha=1;if(MU.hot){var hp2=.6+.3*Math.sin(frame*.1);ctx.globalAlpha=hp2;ctx.fillStyle='#ff3b1f';ctx.font='bold 12px Georgia';ctx.textAlign='right';ctx.fillText('HOT STRAIN: the virus is fighting back',W-14,H-14);ctx.globalAlpha=1}if(RB.on){ctx.fillStyle='#4f9a36';ctx.font='bold 12px Georgia';ctx.textAlign='right';ctx.fillText('REBUILD PHASE: day '+Math.round(gameDays()-RB.day)+', '+pl(RB.res,'resurgence'),W-14,H-(MU.hot?30:14))}if(RB.lock){ctx.fillStyle='#c0392b';ctx.font='bold 12px Georgia';ctx.textAlign='right';ctx.fillText('LOCKDOWN: gates closed, residents being screened',W-14,H-(MU.hot?46:30))}
+shots.length=0;ctx.globalAlpha=1;
+var c=count();$('sH').textContent=fmt(c.h*per);$('sI').textContent=fmt(c.i*per);$('sZ').textContent=fmt(c.z*per);var ma=0;for(var mi=0;mi<agents.length;mi++)if(agents[mi].mil&&agents[mi].t==='a')ma++;campStat();$('sM').textContent=fmt(ma*per);$('sMl').textContent='Military alive, '+fmt(mKills*per)+' kills';$('sK').textContent=fmt(kills*per);$('routes').textContent='Infections by route: bite '+fmt(rt.bite*per)+', scratch '+fmt(rt.scratch*per)+', bodily fluids '+fmt(rt.fluid*per)+'.';
+drawGraph();
+}
+function drawGraph(){
+var w=gv.width,h=gv.height;gx.clearRect(0,0,w,h);gx.strokeStyle=css('--line');gx.strokeRect(.5,.5,w-1,h-1);
+if(hist.length<2)return;var max=1;hist.forEach(function(p){max=Math.max(max,p[0]+p[1]+p[2])});
+var cols=[css('--human'),css('--inf'),css('--zomb')],n=hist.length;
+for(var s=0;s<3;s++){gx.strokeStyle=cols[s];gx.lineWidth=2;gx.beginPath();
+ for(var i=0;i<n;i++){var x=i/(n-1)*(w-4)+2,y=h-4-hist[i][s]/max*(h-8);i?gx.lineTo(x,y):gx.moveTo(x,y)}gx.stroke()}
+}
+var TOTAL=36000,last=0,acc=0;
+function gameDays(){return frame/TOTAL*(+$('gW').value)*7}
+function clock(){var gw=+$('gW').value,d=gameDays(),wk=Math.min(gw,Math.floor(d/7)+1),dd=Math.floor(d%7)+1,sps=TOTAL/(+$('gM').value*60)*SPD[speed-1],rem=Math.max(0,Math.round((TOTAL-frame)/sps)),m=rem/60|0,s=rem%60;
+var dt=new Date(T0.getTime());dt.setDate(dt.getDate()+Math.floor(d));var hh=Math.floor((d%1)*24);
+$('tdate').textContent=dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})+', '+(hh<10?'0':'')+hh+':00';$('tweek').textContent='Week '+wk+' of '+gw+', day '+dd+', '+seasonOf(dt.getMonth());wxSummary();
+$('clock').textContent='About '+m+':'+(s<10?'0':'')+s+' of real time left at this speed.'+(deciding?' Waiting for this week\'s decisions.':'');tbar()}
+function loop(ts){ts=ts||performance.now();var dt=Math.min(100,ts-last);last=ts;
+if(started&&running&&!over&&!deciding){var sps=TOTAL/(+$('gM').value*60)*SPD[speed-1];acc+=dt/1000*sps;var n=Math.floor(acc);acc-=n;n=Math.min(n,24);for(var k=0;k<n&&!over&&!deciding;k++){step();var wf=TOTAL/(+$('gW').value),wkn=Math.floor(frame/wf);if(wkn>curWk&&frame<TOTAL){curWk=wkn;checkFallen();var c0=count();log('Week '+wkn+' ends: '+c0.h+' survivors, '+c0.i+' infected, '+c0.z+' zombies.');if(wkn%(+$('oF').value)===0&&openWeek())break}}
+if(frame>=TOTAL&&!over){over=true;var c=count();end('Week '+$('gW').value+' reached.<br>'+fmt(c.h*per)+' survivors remain.'+rbSum());log('The simulated period has ended.')}}
+clock();draw();requestAnimationFrame(loop)}
+var SPD=[.25,.5,1,2,4],SPL=['¼×','½×','1×','2×','4×'],speed=3,tsig='';
+function today(){var d=new Date();d.setHours(0,0,0,0);return d}
+var T0=today();
+var started=false;
+function setRun(v){running=v;tsig='';tbar()}
+function startSim(){started=true;$('startov').style.display='none';$('tStart').textContent='New start';reset();setRun(true)}
+function toggleRun(){if(!started)startSim();else setRun(!running)}
+function setSpeed(s){speed=Math.max(1,Math.min(5,s));tsig='';tbar()}
+function tbar(){var sig=started+'|'+running+'|'+speed+'|'+deciding+'|'+over;if(sig===tsig)return;tsig=sig;
+$('tbar').classList.toggle('paused',!running);var p=$('tPause');p.textContent=running?'❚❚':'▶︎';p.setAttribute('aria-label',running?'Pause':'Resume');
+document.querySelectorAll('#pips button').forEach(function(b,i){b.classList.toggle('on',i<speed);b.setAttribute('aria-pressed',i+1===speed?'true':'false')});
+$('tSlow').disabled=speed<=1;$('tFast').disabled=speed>=5;
+$('tSpd').textContent=!started?'Not started':over?'Run over':deciding?'Waiting for decisions':running?'Speed '+speed+' ('+SPL[speed-1]+')':'Paused, speed '+speed}
+$('tPause').onclick=function(){toggleRun()};$('tSlow').onclick=function(){setSpeed(speed-1)};$('tFast').onclick=function(){setSpeed(speed+1)};
+document.querySelectorAll('#pips button').forEach(function(b,i){b.onclick=function(){setSpeed(i+1)}});
+document.addEventListener('keydown',function(e){if(e.ctrlKey||e.metaKey||e.altKey)return;var tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;
+if(e.key===' '||e.code==='Space'){if(tg==='BUTTON')return;e.preventDefault();toggleRun()}
+else if(e.key==='+'||e.key==='='||e.code==='NumpadAdd')setSpeed(speed+1);
+else if(e.key==='-'||e.key==='_'||e.code==='NumpadSubtract')setSpeed(speed-1);
+else if(/^[1-5]$/.test(e.key))setSpeed(+e.key)});
+$('reset').onclick=function(){startSim()};
+
+window.addEventListener('resize',function(){size()});
+$('rand').onclick=function(){document.querySelectorAll('input[type=range]').forEach(function(e){var mn=+e.min,mx=e.id==='nH'?Math.min(+e.max,1500):+e.max,st=+e.step||1,v=mn+Math.random()*(mx-mn);v=Math.round(v/st)*st;e.value=Math.min(mx,Math.max(mn,v));e.nextElementSibling.textContent=e.value});document.querySelectorAll('input[type=checkbox]').forEach(function(e){if(e.id!=='vS'&&e.id!=='vZ'&&e.id!=='vW')e.checked=Math.random()<.5});startSim();log('Conditions randomized.')};
+
+function pick(armed){var l=agents.filter(function(a){return armed?a.t==='a':(a.t==='h'||a.t==='a')});if(l.length)follow(l[Math.random()*l.length|0])}
+cv.style.cursor='crosshair';cv.addEventListener('click',function(e){var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;var hit=null,bd=196;agents.forEach(function(a){if(a.t==='h'||a.t==='a'){var dx=a.x-x,dy=a.y-y,d=dx*dx+dy*dy;if(d<bd){bd=d;hit=a}}});if(false){}else if(inside(x,y)){org={x:x,y:y};startSim()}});
+$('nR').addEventListener('input',rosterInputs);$('tStart').onclick=startSim;$('ovStart').onclick=startSim;
+reset();deciding=false;$('dec').style.display='none';running=false;tsig='';loop();
+})();
+</script>
+</body>
+</html>
