@@ -22,7 +22,10 @@ To host it, enable GitHub Pages for this repository (Settings → Pages → depl
 - Virus evolution, a "hot strain" when the virus is losing, and mutations: runners, brutes and screamers.
 - Environmental specials (bloaters, glowing, husks, charred, frozen) and 12 hybrids that combine a mutation with an environment, such as the blazer, whale, reactor and mummy.
 - Species jumps to rats (gnawers), dogs (rot hounds), birds (carrion flocks) and seals (selkies).
-- Matriarchs: infected who were pregnant when they turned. They hold territory and gather tougher broods, with four environmental variants.
+- Leader infected, each with four environmental variants:
+  - Matriarchs: infected who were pregnant when they turned. They hold territory and gather tougher broods.
+  - Patriarchs: turned soldiers or long-lived killers. They gather hordes, pick the weakest camp, and attack from two sides.
+  - Tamers: they command infected animals. Specialists include the Lord of Crows, Rat King, Houndmaster and Selkie Lord.
 
 **Camps and people**
 - Food, water, fuel, antibiotics and ammunition; rationing, aggression and fights.
