@@ -42,8 +42,20 @@ To host it, enable GitHub Pages for this repository (Settings → Pages → depl
 - Regional substations, water plants, refineries and bridges that can be knocked out.
 - Earthquakes on real fault zones, falling satellites, and failing GPS, phones and refrigeration.
 
+**Rivals and research**
+- Human factions: raider gangs, military remnants and cults appear over time. They make demands with a deadline, which a camp can answer by paying, trading, refusing or striking first. Cults also lure away residents.
+- Cure research: special infected that are killed leave samples. A camp with a lab spends antibiotics to turn samples into progress. Milestones at 25%, 50% and 75% weaken the virus, treat infected residents and give partial immunity, and a finished cure protects every camp.
+
+**People**
+- Named survivors fill four roles in each camp: medic, gunsmith, scout and engineer. Each role has its own bonus. Their deaths and infections are logged, and someone steps up two weeks after a loss.
+- A threat panel on each camp card lists what is coming, from nearby hordes and leader infected to faction deadlines and supply shortfalls, ranked by danger.
+
 **Phases**
 - A Rebuild phase begins when the infected are nearly gone. Careless rebuilding can bring the infection back, which triggers a lockdown.
+
+**Setup and saves**
+- Difficulty presets (Story, Standard, Nightmare, Custom), plus a short *How to play* guide under the title.
+- Save and load, to the browser or to a file you can download and load later.
 
 ## Balance testing
 
