@@ -24,10 +24,11 @@ canvas{display:block;width:100%}
 .stat b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
 .stat span{font-size:13px;color:var(--mute)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:700px){.row{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+label select,label input{min-width:0;max-width:100%}
+@media(max-width:700px){.row{grid-template-columns:minmax(0,1fr)}label{grid-template-columns:118px minmax(0,1fr) 40px;gap:6px}.stats{grid-template-columns:repeat(2,1fr)}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
 .panel h2{font-size:17px;margin:0 0 8px}
-label{display:grid;grid-template-columns:150px 1fr 44px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+label{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
 label output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
 input[type=range]{width:100%;accent-color:var(--zomb)}
 .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
@@ -456,9 +457,9 @@ function drawFac(){FAC.forEach(function(f){if(f.dead)return;var D=FDEF[f.k];ctx.
 function weekNew(d){leaders.forEach(roleWeek);cureWeek();facWeek(d)}
 function threats(L){var c=L.camp,T=[];if(L.fallen||L.merged||c.pop<=0)return T;var P=L.pol,d2=function(o){return Math.pow(o.x-c.x,2)+Math.pow(o.y-c.y,2)},mi=function(o){return Math.round(Math.sqrt(d2(o))*MPX)},sc=roleOf(c,'scout')?1.4:1,cap=function(t){return t.charAt(0).toUpperCase()+t.slice(1)};
 var zn=zNear(c,120);if(c.push&&zn>=8)T.push([3,'The crowd outside is rushing the walls ('+zn+' zombies).']);else if(zn>=12)T.push([3,zn+' zombies are at the walls.']);else if(zn>=6)T.push([2,zn+' zombies are close to the camp.']);
-PAT.live.forEach(function(a){if(a.t!=='z')return;var nm=PATN[PATN[a.sp]?a.sp:'base'].n;if(a.ptg===c&&a.pst==='assault')T.push([3,'The '+nm+'\'s horde is attacking from two sides.']);else if(a.ptg===c&&a.pst==='gather')T.push([3,'The '+nm+' is massing '+pl(a.n0||a.nf||0,'zombie')+' to attack this camp, '+mi(a)+' miles away.']);else if(d2(a)<Math.pow(300*sc,2))T.push([2,'The '+nm+' is roaming '+mi(a)+' miles away with '+pl(a.nf||0,'follower')+'.'])});
-TAM.live.forEach(function(a){if(a.t!=='z')return;if(a.ttg===c)T.push([3,cap(art(tamName(a)))+' is stalking the camp. Its '+(a.tam==='gen'?'animals':TAMS[a.tam])+' strike far more often.']);else if(d2(a)<Math.pow(250*sc,2))T.push([1,cap(art(tamName(a)))+' is '+mi(a)+' miles away.'])});
-MAT.live.forEach(function(a){if(a.t!=='z')return;var dd=Math.sqrt(Math.pow(a.hx-c.x,2)+Math.pow(a.hy-c.y,2));if(dd<170*sc)T.push([2,'The '+MATN[MATN[a.sp]?a.sp:'base'].n+'\'s nest is '+Math.round(dd*MPX)+' miles away.'])});
+PAT.live.forEach(function(a){if(a.t!=='z')return;var nm=PATN[PATN[a.sp]?a.sp:'base'].n;if(a.ptg===c&&a.pst==='assault')T.push([3,'The '+nm+'\'s horde is attacking from two sides.']);else if(a.ptg===c&&a.pst==='gather')T.push([3,'The '+nm+' is massing '+pl(a.n0||a.nf||0,'zombie')+' to attack this camp, '+mi(a)+' miles away.']);else if(d2(a)<Math.pow(110*sc,2))T.push([2,'The '+nm+' is roaming '+mi(a)+' miles away '+(a.nf?'with '+pl(a.nf,'follower'):'alone')+'.'])});
+TAM.live.forEach(function(a){if(a.t!=='z')return;if(a.ttg===c)T.push([3,cap(art(tamName(a)))+' is stalking the camp. Its '+(a.tam==='gen'?'animals':TAMS[a.tam])+' strike far more often.']);else if(d2(a)<Math.pow(90*sc,2))T.push([1,cap(art(tamName(a)))+' is '+mi(a)+' miles away.'])});
+MAT.live.forEach(function(a){if(a.t!=='z')return;var dd=Math.sqrt(Math.pow(a.hx-c.x,2)+Math.pow(a.hy-c.y,2));if(dd<70*sc)T.push([2,'The '+MATN[MATN[a.sp]?a.sp:'base'].n+'\'s nest is '+Math.round(dd*MPX)+' miles away.'])});
 dams.forEach(function(p){if(p.fail||!floodHit(p,c.x,c.y,c.r))return;var lv=Math.round(p.lv||0),ii=Math.round(p.i);if(p.lv>=95||p.i<25)T.push([3,p.n+' is upstream and its flood path crosses the camp. Reservoir '+lv+'%, integrity '+ii+'%.']);else if(p.lv>85||p.i<45)T.push([2,p.n+' is upstream, and its flood path crosses the camp (reservoir '+lv+'%, integrity '+ii+'%).'])});
 plants.forEach(function(p){if(p.melt){if(typeof inPlume==='function'&&inPlume(p,c.x,c.y))T.push([3,'Fallout from '+p.n+' is drifting over the camp.'])}else if(p.bo&&d2(p)<320*320)T.push([p.df<40?3:2,p.n+' is in a blackout with about '+Math.max(0,Math.round(p.df/14.3))+' days of backup fuel left.'])});
 WX.forEach(function(s){var dd=Math.sqrt(d2(s));if(dd<s.r)T.push([s.I>.6?3:2,s.name+' is over the camp.']);else if(dd<s.r+120)T.push([1,s.name+' is approaching.'])});
@@ -468,7 +469,7 @@ if(c.am<c.am0*.15)T.push([2,'Ammunition is almost out ('+Math.round(c.am)+' roun
 if(SH.rat&&P.pest!=='traps')T.push([1,'Gnawers can get into the stores: no traps are set.']);if(SH.bird&&P.nets!=='nets')T.push([1,'Carrion flocks can reach the camp: there is no netting.']);if(SH.seal&&c.boat&&P.watch!=='watch')T.push([1,'Selkies can board the boats: there is no deck watch.']);if(SH.dog&&P.escort!=='escort'&&P.exp!=='none')T.push([1,'Rot hounds hunt expeditions, and this camp sends no escorts.']);
 if(MU.hot)T.push([2,'A hot strain is spreading: infections move faster and people turn sooner.']);
 (L.ev||[]).forEach(function(e){T.push([3,cap(e.f.n)+' want an answer: '+e.short+' Respond below.'])});
-FAC.forEach(function(f){if(!f.dead&&f.rel[L.name]==='hostile'&&d2(f)<350*350)T.push([2,cap(f.n)+' are hostile and '+mi(f)+' miles away.'])});
+FAC.forEach(function(f){if(!f.dead&&f.rel[L.name]==='hostile'&&d2(f)<Math.pow(120*sc,2))T.push([2,cap(f.n)+' are hostile and '+mi(f)+' miles away.'])});
 ROLES.forEach(function(r){if(!roleOf(c,r))T.push([1,'The camp has no '+r+'.'])});
 return T.sort(function(a,b){return b[0]-a[0]})}
 function thrHTML(L){var TT=threats(L);var h='<div style="font-weight:bold;margin-bottom:2px">Threats to this camp</div>';if(!TT.length)return h+'<span style="color:var(--mute)">No immediate threats.</span>';return h+TT.slice(0,6).map(function(t){return '<div style="display:flex;gap:6px;align-items:baseline"><span style="flex:none;width:8px;height:8px;border-radius:50%;background:'+(t[0]>=3?'#c0392b':t[0]===2?'#d4a017':'var(--mute)')+'"></span><span>'+esc(t[1])+'</span></div>'}).join('')+(TT.length>6?'<div style="color:var(--mute)">and '+(TT.length-6)+' more</div>':'')}
